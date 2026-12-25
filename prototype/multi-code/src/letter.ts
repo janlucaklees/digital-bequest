@@ -23,7 +23,8 @@ const SALT_BYTES = 16;
 const HEADER_BYTES = 1 + SALT_BYTES + 2;
 const TAG_BYTES = 16;
 const ROUNDS = 2_000_000;
-export const MAX_CODES = 8;
+// Far more than anyone prints. The format itself ends at 255, because number and count take a byte.
+export const MAX_CODES = 99;
 
 // Control characters separate the topics, because nobody types them.
 const TOPIC_START = '\x1e';

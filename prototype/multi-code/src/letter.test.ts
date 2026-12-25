@@ -81,7 +81,7 @@ describe('letter', () => {
 
 	it('refuses an empty password and too much text', async () => {
 		expect(writeCodes(topics, '  ', MAX)).rejects.toThrow();
-		expect(() => split([{ title: 'A', text: filler(9000) }], MAX)).toThrow(TooLongError);
+		expect(() => split([{ title: 'A', text: filler(120_000) }], MAX)).toThrow(TooLongError);
 	});
 
 	it('leaves out empty topics and needs no code for no text', () => {
@@ -118,5 +118,31 @@ describe('letter with several copies of a code', () => {
 	it('accepts typographic quotes and dashes in the password', async () => {
 		const codes = await writeCodes(topics, `it's "one"--two...`, MAX);
 		expect(await open(codes, 'it’s „one“—two…')).not.toBeNull();
+	});
+});
+
+describe('long letter', () => {
+	it('restores Japanese text spread over dozens of codes, also with one missing', async () => {
+		const signs = [...filler(24_000)].map((sign) =>
+			/\s/.test(sign) ? sign : String.fromCodePoint(0x4e00 + sign.charCodeAt(0) * 37)
+		);
+		const long = Array.from({ length: 12 }, (_, index) => ({
+			title: `題 ${index}`,
+			text: signs.slice(index * 2000, (index + 1) * 2000).join('')
+		}));
+		const codes = await writeCodes(long, 'five words', MAX);
+		expect(codes.length).toBeGreaterThan(20);
+		const letter = await open([...codes].reverse());
+		expect(letter?.pieces.map(({ title, text }) => ({ title, text }))).toEqual(long);
+
+		const incomplete = await open(codes.filter((_, index) => index !== 9));
+		expect(incomplete?.missing).toEqual([10]);
+		expect(incomplete?.pieces.filter((piece) => piece.missingBefore)).toHaveLength(1);
+	});
+
+	it('keeps a last section without a title', async () => {
+		const settings = { title: '', text: '{"letter":"Hallo\\nDu"}' };
+		const letter = await open(await writeCodes([...topics, settings], 'five words', MAX));
+		expect(letter?.pieces.at(-1)).toMatchObject(settings);
 	});
 });
