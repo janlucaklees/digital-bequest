@@ -22,7 +22,14 @@ Taken 2026-12-25 with throwaway scripts on commit f22d993. The app's own `encode
 | long, English   | 3590  | 5212        | - / - / - / -                                          |
 | long, German    | 3849  | 5556        | - / - / - / -                                          |
 
-The printed code is at most 136 mm wide including its white border. One square is 1.06 mm for the short sample and 0.73 mm for a full code.
+Measured on the exported pages, without the white border:
+
+|              | Printed from the browser | Downloaded PDF          |
+| ------------ | ------------------------ | ----------------------- |
+| Short sample | 103 mm, squares 1.06 mm  | 103 mm, squares 1.06 mm |
+| Full code    | 130 mm, squares 0.73 mm  | 163 mm, squares 0.92 mm |
+
+The downloaded PDF is a single JPEG of 794 x 1119 pixels, so a full code has about 3.5 pixels per square. The browser print embeds the code with 4 whole pixels per square.
 
 ### What happens when it is too long
 
