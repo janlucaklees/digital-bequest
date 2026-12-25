@@ -38,7 +38,8 @@ export function createPdf(codes: string[], address: string): jsPDF {
 	const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
 	const several = codes.length > 1;
 	const mark = markOf(readHeader(codes[0]!)!.letterId);
-	const date = new Date().toISOString().slice(0, 10);
+	// Swedish, because it writes the date of the writer's own time zone as 2026-12-31.
+	const date = new Date().toLocaleDateString('sv-SE');
 
 	codes.forEach((code, position) => {
 		const place = position % PER_PAGE;
