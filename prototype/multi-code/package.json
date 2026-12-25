@@ -1,0 +1,23 @@
+{
+	"name": "multi-code-prototype",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "tsc --noEmit && vite build",
+		"test": "bun test src",
+		"test:browser": "playwright test"
+	},
+	"dependencies": {
+		"fflate": "0.8.4",
+		"jspdf": "4.2.1",
+		"qrcode": "1.5.4",
+		"zxing-wasm": "3.1.9"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.0",
+		"@types/bun": "1.4.4",
+		"@types/qrcode": "1.5.6",
+		"typescript": "6.0.3",
+		"vite": "8.4.6"
+	}
+}

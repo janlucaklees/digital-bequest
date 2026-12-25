@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- The page may only talk to its own server, so no library can send the text elsewhere. -->
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
+		/>
+		<meta name="referrer" content="no-referrer" />
+		<meta name="robots" content="noindex" />
+		<title>Several codes: test page</title>
+		<link rel="stylesheet" href="/src/style.css" />
+	</head>
+	<body>
+		<p class="banner">Test page. Use made-up text only.</p>
+		<main></main>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

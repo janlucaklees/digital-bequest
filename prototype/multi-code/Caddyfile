@@ -1,0 +1,10 @@
+{
+	default_sni {$HOST}
+}
+
+https://{$HOST}:8443 {
+	tls internal
+	root * /srv
+	file_server
+	header Cache-Control no-cache
+}

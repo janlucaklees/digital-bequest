@@ -1,0 +1,18 @@
+# Serves the finished build in the home network, over HTTPS because browsers only allow the camera
+# and encryption there. The certificate is self-made, so the phone shows a warning once.
+name: ${NAME:?a name for this copy}
+
+services:
+  web:
+    image: caddy:2.11.9-alpine
+    environment:
+      HOST: ${HOST:?address of this computer in the home network}
+    ports:
+      - '${HOST}:${PORT:?free port}:8443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dist:/srv:ro
+      - data:/data
+
+volumes:
+  data:
