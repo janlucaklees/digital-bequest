@@ -36,6 +36,11 @@ const proposals = [
 		file: '3-concrete',
 		title: 'Proposal 3, concrete',
 		fonts: [await font('Commissioner', 'commissioner-latin-full-normal', 'font-weight:100 900')]
+	},
+	{
+		file: '4-black-cross',
+		title: 'Proposal 4, black cross',
+		fonts: [await font('Commissioner', 'commissioner-latin-full-normal', 'font-weight:100 900')]
 	}
 ];
 
