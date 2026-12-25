@@ -2,6 +2,12 @@
 
 `index.html` is a clickable, self-contained mock. Open it in a browser. It shows structure, not visual design; all data is made up and nothing is encrypted. No app code uses it.
 
+## Decisions
+
+- D20 (2026-12-25, JLK): free text per topic with prompts, no fixed fields.
+- D21 (open): topics without secrets may be printed readable on the paper.
+- D22 (open): fix the two flaws of the live app before the rebuild.
+
 ## Idea: guided free text
 
 - The secret part is split into 11 topics. Each topic has one free text field, buttons with things worth mentioning, and one reminder of what people forget.
