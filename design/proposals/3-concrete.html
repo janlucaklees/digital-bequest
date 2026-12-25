@@ -125,9 +125,6 @@
 				position: relative;
 				height: 100%;
 			}
-			.message {
-				white-space: pre-line;
-			}
 			.qr {
 				display: block;
 			}
@@ -296,9 +293,13 @@
 			textarea,
 			.body input {
 				padding: 18px 20px;
-				background: #111212;
-				border: 1px solid #8d9090;
-				box-shadow: inset 0 14px 26px #000;
+				/* Lit niches: dark text on light reads better than light on dark, so the work itself is never in the dark. */
+				background: #e9eae7;
+				color: #000;
+				border: 0;
+				box-shadow:
+					inset 0 5px 9px rgb(0 0 0 / 0.45),
+					0 0 60px 4px rgb(255 255 255 / 0.12);
 			}
 			.body label {
 				display: block;
@@ -371,7 +372,7 @@
 			}
 			.survivor .body input {
 				background: #fff;
-				border-color: #4a4c4c;
+				border: 1px solid #4a4c4c;
 				box-shadow: none;
 			}
 			.survivor :is(input):focus-visible {
@@ -536,9 +537,10 @@ Phone PIN: 000000</textarea
 					<div class="sheet">
 						<div class="page">
 							<p class="message">
-								Miriam, Tom, if you are reading this, I have died. Scan the code below and enter the
-								password I gave you. It opens my laptop and my password manager. Everything else can
-								be found from there. Take your time. None of this is urgent.
+								Miriam, Tom,<br /><br />if you are reading this, I have died.<br /><br />Scan the
+								code below and enter the password I gave you. It opens my laptop and my password
+								manager. Everything else can be found from there.<br /><br />Take your time. None of
+								this is urgent.
 							</p>
 							<div class="code">
 								<svg
@@ -665,9 +667,10 @@ Phone PIN: 000000</pre
 			<div class="sheet">
 				<div class="page">
 					<p class="message">
-						Miriam, Tom, if you are reading this, I have died. Scan the code below and enter the
-						password I gave you. It opens my laptop and my password manager. Everything else can be
-						found from there. Take your time. None of this is urgent.
+						Miriam, Tom,<br /><br />if you are reading this, I have died.<br /><br />Scan the code
+						below and enter the password I gave you. It opens my laptop and my password manager.
+						Everything else can be found from there.<br /><br />Take your time. None of this is
+						urgent.
 					</p>
 					<div class="code">
 						<svg

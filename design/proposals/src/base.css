@@ -112,9 +112,6 @@ button {
 	position: relative;
 	height: 100%;
 }
-.message {
-	white-space: pre-line;
-}
 .qr {
 	display: block;
 }

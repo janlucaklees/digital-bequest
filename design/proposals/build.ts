@@ -50,6 +50,8 @@ for (const p of proposals) {
 		LOGO: await text('logo.svg'),
 		QR: await text('qr.svg'),
 		MESSAGE: await text('message.txt'),
+		// Line breaks as tags: the commit hook formats the built files and would reflow plain ones.
+		LETTER: (await text('message.txt')).replaceAll('\n', '<br />'),
 		CREDENTIALS: await text('credentials.txt')
 	};
 	let html = await text('template.tpl');
