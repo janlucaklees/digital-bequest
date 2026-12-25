@@ -6,8 +6,14 @@
 	let {
 		message,
 		qrCodeData,
+		qrCodeDrawn = $bindable(false),
 		page = $bindable()
-	}: { message: string; qrCodeData: string; page?: HTMLElement } = $props();
+	}: {
+		message: string;
+		qrCodeData: string;
+		qrCodeDrawn?: boolean;
+		page?: HTMLElement;
+	} = $props();
 </script>
 
 <div class="page" bind:this={page}>
@@ -16,7 +22,7 @@
 	</p>
 
 	<div class="qr-code">
-		<QrCode data={qrCodeData} />
+		<QrCode data={qrCodeData} bind:drawn={qrCodeDrawn} />
 
 		<p>
 			<small>
