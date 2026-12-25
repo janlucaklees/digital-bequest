@@ -1,0 +1,250 @@
+/* Gravity by mass: black beams press down on the page. Every finished step takes weight off,
+   until the last one ends in the thin type the app has today. */
+.view {
+	--edge: clamp(20px, 6vw, 96px);
+	background: #fff;
+	color: #000;
+	font:
+		400 1.15rem/1.5 'Roboto Flex',
+		sans-serif;
+}
+.write .mast {
+	min-height: 100%;
+	padding: var(--edge) var(--edge) 0;
+	background: #000;
+	color: #fff;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	overflow: hidden;
+}
+.write .mast .logo {
+	width: clamp(84px, 10vw, 140px);
+}
+.write .mast h1 {
+	grid-row: 3;
+	font-size: 14.2vw;
+	line-height: 0.73;
+	font-weight: 1000;
+	font-stretch: 151%;
+	text-transform: uppercase;
+	letter-spacing: -0.035em;
+	margin: 0 0 -0.012em -0.05em;
+}
+.write .mast h1 span {
+	display: block;
+	margin-top: 0.17em;
+}
+.write .slogan {
+	grid-row: 2;
+	margin-top: 26px;
+	font-size: 1.35rem;
+}
+.step .body {
+	max-width: 50rem;
+	padding: 40px var(--edge) clamp(80px, 14vh, 140px);
+}
+.write .head {
+	display: flex;
+	align-items: flex-end;
+	padding: 0 var(--edge);
+	background: #000;
+	color: #fff;
+}
+.write h2 {
+	font-size: clamp(2.1rem, 6.4vw, 6rem);
+	line-height: 0.98;
+	letter-spacing: -0.02em;
+	padding: 0.35em 0 0.22em;
+}
+.s1 .head {
+	min-height: 62vh;
+	margin-top: 16vh;
+}
+.s1 h2 {
+	font-weight: 1000;
+	font-stretch: 130%;
+}
+.s2 .head {
+	min-height: 42vh;
+}
+.s2 h2 {
+	font-weight: 800;
+	font-stretch: 115%;
+}
+.s3 .head {
+	min-height: 22vh;
+}
+.s3 h2 {
+	font-weight: 500;
+	font-stretch: 105%;
+}
+.s4 .head {
+	min-height: 0;
+	background: #fff;
+	color: #000;
+	border-top: 6px solid #000;
+}
+.s4 h2 {
+	font-weight: 100;
+}
+.body > p {
+	margin-bottom: 28px;
+	font-size: 1.3rem;
+	line-height: 1.42;
+}
+textarea,
+.body input {
+	padding: 18px 20px;
+	border: 6px solid #000;
+	background: #fff;
+}
+.s2 textarea {
+	border-width: 4px;
+}
+.s3 input {
+	border-width: 3px;
+}
+.body label {
+	display: block;
+	margin: 26px 0 8px;
+	font-weight: 700;
+}
+.body input {
+	height: 66px;
+	font-size: 1.3rem;
+}
+:is(textarea, input):focus-visible {
+	outline: 4px solid #000;
+	outline-offset: 3px;
+}
+button {
+	width: 100%;
+	margin-top: 40px;
+	padding: 30px 28px;
+	border: 0;
+	background: #000;
+	color: #fff;
+	font-size: 1.7rem;
+	font-weight: 700;
+	text-align: left;
+}
+button:hover {
+	background: #2e2e2e;
+}
+button:focus-visible {
+	outline: 4px solid #000;
+	outline-offset: 4px;
+}
+.write .sheet {
+	outline: 1px solid #000;
+}
+
+.survivor {
+	border-top: 6px solid #000;
+	font-size: 1.3rem;
+}
+.survivor .mast {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	column-gap: 18px;
+	align-items: center;
+	max-width: 50rem;
+	padding: 34px var(--edge) 0;
+}
+.survivor .mast .logo {
+	grid-row: span 2;
+	width: 52px;
+}
+.survivor h1 {
+	font-size: 1.6rem;
+	line-height: 1.2;
+	font-weight: 200;
+	text-transform: uppercase;
+}
+.survivor .slogan {
+	font-size: 1.05rem;
+}
+.survivor .head {
+	padding: clamp(56px, 11vh, 110px) var(--edge) 0;
+}
+.survivor h2 {
+	font-size: clamp(2.5rem, 6vw, 4.6rem);
+	line-height: 1.05;
+	font-weight: 300;
+	letter-spacing: -0.02em;
+}
+.survivor .body {
+	padding-top: 26px;
+}
+.survivor .body > p {
+	line-height: 1.5;
+}
+.survivor .body input {
+	border-width: 3px;
+}
+.survivor h3 {
+	margin: 46px 0 12px;
+	font-weight: 700;
+}
+pre {
+	min-height: 68px;
+	padding: 24px 22px;
+	background: #efefef;
+}
+
+.page {
+	font-family: 'Roboto Flex', sans-serif;
+}
+.page::before {
+	content: '';
+	position: absolute;
+	inset: calc(12 * var(--mm)) calc(14 * var(--mm)) auto;
+	height: calc(9 * var(--mm));
+	background: #000;
+}
+.message {
+	position: absolute;
+	inset: calc(33 * var(--mm)) calc(24 * var(--mm)) auto calc(14 * var(--mm));
+	font-size: calc(6 * var(--mm));
+	line-height: 1.38;
+	font-weight: 500;
+}
+.code {
+	position: absolute;
+	left: calc(14 * var(--mm));
+	right: calc(14 * var(--mm));
+	bottom: calc(38 * var(--mm));
+	display: flex;
+	align-items: flex-end;
+	gap: calc(9 * var(--mm));
+}
+.code .qr {
+	width: calc(116 * var(--mm));
+	flex: none;
+	margin: 0 0 calc(-4.4 * var(--mm)) calc(-4.4 * var(--mm));
+}
+.code p {
+	font-size: calc(6.4 * var(--mm));
+	line-height: 1.2;
+	font-weight: 800;
+}
+.foot {
+	position: absolute;
+	inset: auto calc(14 * var(--mm)) calc(13 * var(--mm));
+	display: grid;
+	grid-template-columns: auto 1fr;
+	column-gap: calc(3 * var(--mm));
+	align-items: center;
+	font-size: calc(2.8 * var(--mm));
+	line-height: 1.35;
+}
+.foot .logo {
+	grid-row: span 2;
+	width: calc(9 * var(--mm));
+}
+.foot strong {
+	font-size: calc(5 * var(--mm));
+	line-height: 1.2;
+	font-weight: 200;
+	text-transform: uppercase;
+}

@@ -1,0 +1,150 @@
+/* Shared by all proposals: the screen switcher and the scaling A4 sheet. Not part of any design. */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+html,
+body {
+	margin: 0;
+	height: 100%;
+}
+body > input {
+	position: fixed;
+	opacity: 0;
+	pointer-events: none;
+}
+.switch {
+	position: fixed;
+	inset: auto 0 0 0;
+	z-index: 9;
+	height: 46px;
+	display: flex;
+	justify-content: center;
+	background: #e9edf2;
+	border-top: 1px solid #aeb8c4;
+	font:
+		500 14px/46px system-ui,
+		sans-serif;
+}
+.switch label {
+	padding: 0 clamp(9px, 2.4vw, 22px);
+	color: #2c3a4a;
+	cursor: pointer;
+	white-space: nowrap;
+}
+#t-write:checked ~ .switch [for='t-write'],
+#t-locked:checked ~ .switch [for='t-locked'],
+#t-open:checked ~ .switch [for='t-open'],
+#t-print:checked ~ .switch [for='t-print'] {
+	background: #274472;
+	color: #fff;
+}
+#t-write:focus-visible ~ .switch [for='t-write'],
+#t-locked:focus-visible ~ .switch [for='t-locked'],
+#t-open:focus-visible ~ .switch [for='t-open'],
+#t-print:focus-visible ~ .switch [for='t-print'] {
+	outline: 3px solid #4488dc;
+	outline-offset: -3px;
+}
+.view {
+	display: none;
+	position: fixed;
+	inset: 0 0 46px 0;
+	overflow: hidden auto;
+}
+#t-write:checked ~ .write,
+#t-locked:checked ~ .locked,
+#t-open:checked ~ .open,
+#t-print:checked ~ .print {
+	display: block;
+}
+h1,
+h2,
+h3,
+p,
+pre {
+	margin: 0;
+	font-weight: inherit;
+}
+textarea,
+input,
+button,
+pre {
+	font: inherit;
+	color: inherit;
+	border-radius: 0;
+}
+textarea,
+.body input {
+	display: block;
+	width: 100%;
+}
+textarea {
+	resize: vertical;
+	field-sizing: content;
+	min-height: 22rem;
+}
+pre {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+button {
+	cursor: pointer;
+}
+.logo {
+	display: block;
+}
+.logo-paper {
+	fill: transparent;
+}
+.sheet {
+	container-type: inline-size;
+	width: 100%;
+	aspect-ratio: 210 / 297;
+	background: #fff;
+	color: #000;
+	overflow: hidden;
+	text-align: left;
+}
+.page {
+	--mm: calc(100cqw / 210);
+	position: relative;
+	height: 100%;
+}
+.message {
+	white-space: pre-line;
+}
+.qr {
+	display: block;
+}
+.view.print {
+	background: #d5d8db;
+	padding: 24px 16px 40px;
+}
+.print .sheet {
+	max-width: 794px;
+	margin: 0 auto;
+	box-shadow: 0 2px 14px rgb(0 0 0 / 0.3);
+}
+@media print {
+	@page {
+		size: A4;
+		margin: 0;
+	}
+	.switch,
+	.view {
+		display: none !important;
+	}
+	.view.print {
+		display: block !important;
+		position: static;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+	.print .sheet {
+		max-width: none;
+		box-shadow: none;
+	}
+}
