@@ -123,6 +123,8 @@ test('keeps the collected codes when one of another print is scanned', async ({
 	await expect(tab.getByText('Still missing: code 2, 3.')).toBeVisible();
 	// From the older letter there is a way to the newer one, with its codes still there.
 	await tab.getByRole('button', { name: /^Go to letter/ }).click();
+	const mark = (await reader.getByText(/^Letter /).textContent())!;
+	await expect(tab.getByText(mark, { exact: true })).toBeVisible();
 	await open(tab);
 	await expect(tab.locator('#letter')).toContainText('482913');
 	expect(tab.url()).toBe(reader.url());
@@ -162,6 +164,15 @@ test('a reload does not lose the link for changing the letter', async ({ page })
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByLabel('Phone', { exact: true })).toHaveValue(example[0]!.text);
+});
+
+test('says so when the connection breaks while loading', async ({ page }) => {
+	await page.route('**/assets/writer-*.js', (route) => route.abort());
+	await page.goto('/');
+	await expect(page.getByText('The page could not be loaded completely.')).toBeVisible();
+	await page.route('**/assets/*.js', (route) => route.abort());
+	await page.goto('/');
+	await expect(page.getByText('If nothing happens, please reload this page.')).toBeVisible();
 });
 
 test('contacts no other server', async ({ page, baseURL }) => {

@@ -4,8 +4,18 @@ import { LetterReader, measureRounds, readHeader, type Topic } from './letter';
 import { showReader } from './reader';
 
 // Loaded only for writing: whoever opens a letter does not need the PDF library.
-const showWriter = async (...rest: [Topic[]?, string?]): Promise<void> =>
-	(await import('./writer')).showWriter(main, ...rest);
+const showWriter = async (...rest: [Topic[]?, string?]): Promise<void> => {
+	try {
+		(await import('./writer')).showWriter(main, ...rest);
+	} catch {
+		main.replaceChildren(
+			el('p', {
+				className: 'error',
+				textContent: 'The page could not be loaded completely. Please reload it.'
+			})
+		);
+	}
+};
 
 const main = document.querySelector('main')!;
 // Marks the reading view in the address once the codes themselves have been taken out of it.
