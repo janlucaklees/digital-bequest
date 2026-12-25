@@ -1,6 +1,9 @@
 # Design proposals
 
-Self-contained mocks. Current: `4-black-cross.html`, the other three are round 1. Open a file in a browser and switch between the four screens at the
+Self-contained mocks. **Chosen by JLK on 2026-12-26: `4-black-cross.html`** (styles in
+`src/4-black-cross.css`). The other three are the rejected first round.
+
+Open a file in a browser and switch between the four screens at the
 bottom: writing, unlocking, unlocked, printed page. They share one markup with the app's current
 steps and texts; only the CSS differs. All content is invented. The QR code opens the live app; its
 password is `example`.
