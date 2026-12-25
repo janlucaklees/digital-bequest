@@ -31,6 +31,6 @@ To run a single test file: `yarn test src/lib/message-functions.test.ts`
 
 **Styling** — Milligram CSS as a base, SCSS for custom styles (`src/main.scss`, `src/scss/`). Print layout is handled by `src/scss/print.scss` and the `.hide-on-print` / `.dont-interfere-on-print` utility classes.
 
-**Build output** — Vite builds to `./docs/` so the repo can be served directly as a GitHub Pages site from the `master` branch `/docs` folder.
+**Build output** — Vite builds to `./docs/` so the repo can be served directly as a GitHub Pages site from the `master` branch `/docs` folder. The build only clears `docs/assets/`, because `docs/todos/` and `docs/research/` hold notes that must survive it.
 
 **Tests** — Jest + ts-jest, no Svelte component tests. Only `src/lib/message-functions.test.ts` exists. The test suite must stay backward-compatible with existing cipher values (see the golden-value test).

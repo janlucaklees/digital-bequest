@@ -13,6 +13,8 @@ export default defineConfig({
 		}
 	},
 	build: {
-		outDir: './docs'
+		outDir: './docs',
+		// docs/ also holds to-dos and research. The build script clears its own old files itself.
+		emptyOutDir: false
 	}
 });
