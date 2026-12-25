@@ -201,3 +201,17 @@ Compression, if the storage thread adds it, has to happen before encryption.
 | D66 | When does this report become public? The repository is public, so every push publishes it | Together with the repaired version. Until then it stays local |
 
 Not up for decision because the promise already covers them: repairing the 2022 links, reporting overlong text, comparing passwords, moving the data of new codes out of the server request, and getting the tests to run.
+
+### Answers so far (JLK, 2026-12-25)
+
+- **D60:** built into the browser. Decided.
+- **D61:** the app suggests a password, own ones have a minimum length. Decided.
+- **D62:** not convinced by an offline file. Non-technical survivors cannot be expected to have a USB stick or the creator's computer. Open, see D67.
+- **D63:** superseded. Every author is meant to fork the repository and host an own copy, so there is no single address that everything depends on.
+- **D64:** printouts should be renewed regularly anyway; details follow from the new design.
+- **D65:** set aside for now.
+- **D66:** the report stays unpublished until the new version is built.
+
+New questions: **D67** web page or phone app, **D68** how the password reaches the survivors. Background: [similar tools](../similar-paper-bequest-tools/FINDINGS.md).
+
+Finding 2 (typos and overlong text) has since been repaired on `master` by pull request 1.
