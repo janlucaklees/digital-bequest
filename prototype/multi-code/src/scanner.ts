@@ -28,8 +28,17 @@ export async function startCamera(
 			height: { ideal: 1080 }
 		}
 	});
+	const release = (): void => {
+		for (const track of stream.getTracks()) track.stop();
+		video.srcObject = null;
+	};
 	video.srcObject = stream;
-	await video.play();
+	try {
+		await video.play();
+	} catch (error) {
+		release();
+		throw error;
+	}
 
 	const canvas = document.createElement('canvas');
 	const context = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -52,7 +61,6 @@ export async function startCamera(
 
 	return () => {
 		running = false;
-		for (const track of stream.getTracks()) track.stop();
-		video.srcObject = null;
+		release();
 	};
 }

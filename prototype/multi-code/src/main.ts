@@ -9,7 +9,7 @@ const showWriter = async (...rest: [Topic[]?, string?]): Promise<void> =>
 
 const main = document.querySelector('main')!;
 // Marks the reading view in the address once the codes themselves have been taken out of it.
-const READING = '#open';
+const READING = '#open=';
 
 function showUnlock(codes: string[]): void {
 	const password = passwordField('password');
@@ -23,8 +23,7 @@ function showUnlock(codes: string[]): void {
 		const letter = await new LetterReader().open(codes, password.value).catch(() => null);
 		button.disabled = false;
 		// Changing an incomplete letter would silently drop the missing part.
-		const complete = letter?.damaged.length === 0 && codes.length === readHeader(codes[0]!)!.count;
-		if (letter && complete) {
+		if (letter?.missing.length === 0) {
 			const topics: Topic[] = letter.pieces.map(({ title, text }) => ({ title, text }));
 			return showWriter(topics, password.value);
 		}
@@ -74,19 +73,29 @@ function start(): void {
 	const { hash } = location;
 	const codes = codesIn(hash);
 	const isEdit = hash.startsWith('#edit.');
-	// Keeps the encrypted text out of the address bar and out of links that get passed on.
-	if (codes.length > 0) history.replaceState(null, '', location.pathname + (isEdit ? '' : READING));
-
+	// The edit link stays in the address, so a reload does not end in an empty form.
 	if (isEdit && codes.length > 0) return showUnlock(codes);
-	const collection = new Collection();
-	if (codes.length > 0) collection.add(codes, true);
-	if ((codes.length > 0 || hash === READING) && collection.codes.length > 0)
-		return showReader(main, collection);
-	if (hash.length > 1 && hash !== READING) {
+
+	const letterId = codes[0]
+		? readHeader(codes[0])!.letterId
+		: hash.startsWith(READING)
+			? hash.slice(READING.length)
+			: null;
+	if (letterId) {
+		const collection = new Collection(letterId);
+		if (codes.length > 0) collection.add(codes);
+		// Keeps the encrypted text out of the address bar and out of links that get passed on.
+		if (codes.length > 0 && collection.stored)
+			history.replaceState(null, '', location.pathname + READING + letterId);
+		if (collection.codes.length > 0) return showReader(main, collection);
+	}
+	if (hash.length > 1) {
 		main.replaceChildren(
 			el('p', {
 				className: 'error',
-				textContent: 'This link is damaged. Please scan the code once more.'
+				textContent: letterId
+					? 'The scanned codes are no longer here. Please scan them from the paper again.'
+					: 'This link is damaged. Please scan the code once more.'
 			})
 		);
 		return;

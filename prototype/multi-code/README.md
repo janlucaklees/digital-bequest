@@ -5,7 +5,7 @@ order, and how long opening it takes on real phones. Not part of the app; nothin
 
 - Every code is encrypted on its own. A missing or damaged code costs only its own part.
 - A code carries the address of the page, the letter it belongs to and its number.
-- Scanned codes are kept in the browser, still encrypted, for 24 hours at most. That way it also
+- Scanned codes are kept in the browser, still encrypted. After 24 hours they are no longer used. That way it also
   works to scan every code with the normal camera, which opens a new tab each time.
 - The PDF contains a link that brings all answers back for changing them.
 

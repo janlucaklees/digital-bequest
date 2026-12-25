@@ -3,7 +3,7 @@ import { readHeader } from './letter';
 const STORAGE_KEY = 'multi-code-test:collected';
 const KEEP_FOR = 24 * 60 * 60 * 1000;
 
-type Stored = { savedAt: number; codes: string[] };
+type Letters = Record<string, { savedAt: number; codes: string[] }>;
 
 /** The codes contained in a scanned address or in the part of the address after the #. */
 export function codesIn(text: string): string[] {
@@ -12,64 +12,72 @@ export function codesIn(text: string): string[] {
 }
 
 /**
- * The codes scanned so far, still encrypted. They are kept in the browser, so that someone who
- * scans every code with the normal camera, which opens a new tab each time, collects them too.
+ * The codes scanned so far, still encrypted, separately for every letter. They are kept in the
+ * browser, so that someone who scans every code with the normal camera, which opens a new tab each
+ * time, collects them too. Different copies of one code are all kept: one of them may be damaged.
  */
 export class Collection {
-	codes: string[] = [];
+	#letters: Letters = {};
+	/** False when the browser refuses to store anything. */
+	stored = true;
 
-	constructor() {
+	constructor(public letterId: string) {
 		this.reload();
 	}
 
-	get letterId(): string | null {
-		return this.codes[0] ? readHeader(this.codes[0])!.letterId : null;
+	get codes(): string[] {
+		return this.#letters[this.letterId]?.codes ?? [];
 	}
 
 	get count(): number {
-		return this.codes[0] ? readHeader(this.codes[0])!.count : 0;
+		return Math.max(0, ...this.codes.map((code) => readHeader(code)!.count));
+	}
+
+	get otherLetters(): string[] {
+		return Object.keys(this.#letters).filter((id) => id !== this.letterId);
 	}
 
 	has(index: number): boolean {
 		return this.codes.some((code) => readHeader(code)!.index === index);
 	}
 
-	/** Adds codes of the same letter. A code of another letter is refused unless `replace` is set. */
-	add(codes: string[], replace = false): { added: number; foreign: boolean } {
+	/** Adds codes. `added`: new for this letter, `changed`: new at all, `foreign`: of another letter. */
+	add(codes: string[]): { added: number; changed: boolean; foreign: boolean } {
 		// Another tab may have collected something in the meantime.
 		this.reload();
 		let added = 0;
+		let changed = false;
 		let foreign = false;
 		for (const code of codes) {
 			const header = readHeader(code);
 			if (!header) continue;
-			if (this.letterId && header.letterId !== this.letterId) {
-				if (!replace) {
-					foreign = true;
-					continue;
-				}
-				this.codes = [];
-			}
-			if (this.has(header.index)) continue;
-			this.codes.push(code);
-			added++;
+			const isOwn = header.letterId === this.letterId;
+			foreign ||= !isOwn;
+			const letter = (this.#letters[header.letterId] ??= { savedAt: Date.now(), codes: [] });
+			if (letter.codes.includes(code)) continue;
+			letter.codes.push(code);
+			changed = true;
+			if (isOwn) added++;
 		}
-		if (added > 0) this.#save();
-		return { added, foreign };
+		if (changed) this.#save();
+		return { added, changed, foreign };
 	}
 
 	reload(): void {
+		if (!this.stored) return;
 		try {
-			const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Stored | null;
-			if (stored && Date.now() - stored.savedAt < KEEP_FOR) this.codes = stored.codes;
-			else localStorage.removeItem(STORAGE_KEY);
+			const letters = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Letters;
+			this.#letters = Object.fromEntries(
+				Object.entries(letters).filter(([, { savedAt }]) => Date.now() - savedAt < KEEP_FOR)
+			);
 		} catch {
-			// Storage can be blocked. Then the codes only live as long as this page.
+			this.stored = false;
 		}
 	}
 
+	/** Forgets every letter, here and in the other tabs. */
 	clear(): void {
-		this.codes = [];
+		this.#letters = {};
 		try {
 			localStorage.removeItem(STORAGE_KEY);
 		} catch {
@@ -79,12 +87,13 @@ export class Collection {
 
 	#save(): void {
 		try {
-			const stored: Stored = { savedAt: Date.now(), codes: this.codes };
-			localStorage.setItem(STORAGE_KEY, JSON.stringify(stored));
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.#letters));
 		} catch {
-			// See reload().
+			// The codes then only live as long as this page.
+			this.stored = false;
 		}
 	}
 }
 
-export const isCollectionChange = (event: StorageEvent): boolean => event.key === STORAGE_KEY;
+export const isCollectionChange = (event: StorageEvent): boolean =>
+	event.key === STORAGE_KEY || event.key === null;

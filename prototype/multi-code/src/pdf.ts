@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
+import { markOf, readHeader } from './letter';
 
 // Version 25 with the middle error correction, the densest code the Swiss payment slip allows.
 const MAX_VERSION = 25;
@@ -36,6 +37,8 @@ function drawCode(pdf: jsPDF, text: string, left: number, top: number, size: num
 export function createPdf(codes: string[], address: string): jsPDF {
 	const pdf = new jsPDF({ format: 'a4', unit: 'mm' });
 	const several = codes.length > 1;
+	const mark = markOf(readHeader(codes[0]!)!.letterId);
+	const date = new Date().toISOString().slice(0, 10);
 
 	codes.forEach((code, position) => {
 		const place = position % PER_PAGE;
@@ -52,15 +55,25 @@ export function createPdf(codes: string[], address: string): jsPDF {
 				31
 			);
 			pdf.text(`The address must start with ${address}`, 20, 37);
+			pdf.text(
+				`Written on ${date}, letter ${mark}. Only codes with the same mark belong together.`,
+				20,
+				43
+			);
 		}
 		const size = several ? 78 : 100;
 		const left = several ? 20 + (place % 2) * 92 : 55;
 		const top = 50 + Math.floor(place / 2) * 98;
 		drawCode(pdf, `${address}#${code}`, left, top, size);
 		pdf.setFontSize(11);
-		pdf.text(`${position + 1} of ${codes.length}`, left + size / 2, top + size + 6, {
-			align: 'center'
-		});
+		pdf.text(
+			`${position + 1} of ${codes.length}, letter ${mark}`,
+			left + size / 2,
+			top + size + 6,
+			{
+				align: 'center'
+			}
+		);
 	});
 
 	pdf.setPage(1);

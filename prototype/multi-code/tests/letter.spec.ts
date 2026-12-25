@@ -50,7 +50,9 @@ test('says that a password is wrong or missing', async ({ page }) => {
 	await open(page, '');
 	await expect(page.getByText('Please enter the password.')).toBeVisible();
 	await open(page, 'something else');
-	await expect(page.getByText('This password does not open the letter')).toBeVisible();
+	await expect(
+		page.getByText('This does not open the letter. Please check the password.')
+	).toBeVisible();
 });
 
 test('the link in the PDF brings all answers back', async ({ page }) => {
@@ -83,6 +85,83 @@ test('refuses missing text, missing password, too much text and damaged links', 
 	await page.goto('about:blank');
 	await page.goto('/#AQabc');
 	await expect(page.getByText('This link is damaged.')).toBeVisible();
+});
+
+test('shows a code that arrives while the letter is being opened', async ({ page, context }) => {
+	const { codes } = await createLetter(page);
+	const reader = await context.newPage();
+	// A slow phone, so the second code surely arrives while the password is being worked on.
+	await reader.addInitScript(() => {
+		const derive = crypto.subtle.deriveKey.bind(crypto.subtle);
+		crypto.subtle.deriveKey = async (...values: Parameters<typeof derive>) => {
+			await new Promise((resolve) => setTimeout(resolve, 2500));
+			return derive(...values);
+		};
+	});
+	await reader.goto(`/#${codes[0]}`);
+	const tab = await context.newPage();
+	await open(reader);
+	await tab.goto(`/#${codes[1]}`);
+	await expect(reader.getByText('✓ Code 2')).toBeVisible();
+	await expect(reader.getByText('Opening …')).toBeVisible();
+	await expect(reader.locator('#letter')).toContainText('marble-otter');
+	await expect(reader.getByText('Still missing: code 3')).toBeVisible();
+	await expect(reader.getByText('A part is missing here')).toBeVisible();
+});
+
+test('keeps the collected codes when one of another print is scanned', async ({
+	page,
+	context
+}) => {
+	const older = await createLetter(page);
+	const newer = await createLetter(page);
+	const reader = await context.newPage();
+	await reader.goto(`/#${newer.codes[0]}`);
+	const tab = await context.newPage();
+	await tab.goto(`/#${older.codes[0]}`);
+	await expect(reader.getByText('Still missing: code 2, 3.')).toBeVisible();
+	await expect(tab.getByText('Still missing: code 2, 3.')).toBeVisible();
+	// From the older letter there is a way to the newer one, with its codes still there.
+	await tab.getByRole('button', { name: /^Go to letter/ }).click();
+	await open(tab);
+	await expect(tab.locator('#letter')).toContainText('482913');
+	expect(tab.url()).toBe(reader.url());
+});
+
+test('replaces a damaged code by scanning it again', async ({ page, context }) => {
+	const { codes } = await createLetter(page);
+	const reader = await context.newPage();
+	const tab = await context.newPage();
+	await reader.goto(`/#${codes[0]}`);
+	await tab.goto(`/#${codes[1]!.slice(0, 200)}`);
+	await open(reader);
+	await expect(reader.getByText('Code 2: damaged, scan again')).toBeVisible();
+	await tab.goto('about:blank');
+	await tab.goto(`/#${codes[1]}`);
+	await expect(reader.getByText('✓ Code 2')).toBeVisible();
+	await expect(reader.locator('#letter')).toContainText('marble-otter');
+});
+
+test('forgets the codes in every tab', async ({ page, context }) => {
+	const { codes } = await createLetter(page);
+	const one = await context.newPage();
+	const two = await context.newPage();
+	await one.goto(`/#${codes[0]}`);
+	await two.goto(`/#${codes[1]}`);
+	await open(one);
+	await expect(one.locator('#letter')).toContainText('482913');
+	await two.getByRole('button', { name: 'Finished: forget the scanned codes' }).click();
+	await expect(one.getByText('The scanned codes are no longer here.')).toBeVisible();
+});
+
+test('a reload does not lose the link for changing the letter', async ({ page }) => {
+	const { editPath } = await createLetter(page);
+	await page.goto('about:blank');
+	await page.goto(editPath);
+	await page.reload();
+	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByLabel('Phone', { exact: true })).toHaveValue(example[0]!.text);
 });
 
 test('contacts no other server', async ({ page, baseURL }) => {

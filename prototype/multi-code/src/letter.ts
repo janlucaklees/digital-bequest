@@ -7,7 +7,13 @@ export type Piece = { title: string; text: string; continued: boolean; missingBe
 
 export type CodeHeader = { letterId: string; index: number; count: number };
 
-export type OpenedLetter = { pieces: Piece[]; damaged: number[] };
+export type OpenedLetter = {
+	pieces: Piece[];
+	/** Codes that are not there or cannot be decrypted. */
+	missing: number[];
+	/** Codes that are there but cannot be decrypted. */
+	damaged: number[];
+};
 
 // Layout of one code: version (1) | salt (16) | index (1) | count (1) | encrypted text | tag (16).
 // All codes of a letter share the salt, so the slow key derivation runs once per letter. Every code
@@ -16,7 +22,7 @@ const VERSION = 1;
 const SALT_BYTES = 16;
 const HEADER_BYTES = 1 + SALT_BYTES + 2;
 const TAG_BYTES = 16;
-export const ROUNDS = 2_000_000;
+const ROUNDS = 2_000_000;
 export const MAX_CODES = 8;
 
 // Control characters separate the topics, because nobody types them.
@@ -105,6 +111,7 @@ export function split(topics: Topic[], maxBytes: number): string[] {
 			if (!beginning) throw new TooLongError('One code cannot hold even one character.');
 			current.push({ ...rest, text: beginning });
 			parts.push([]);
+			if (parts.length > MAX_CODES) throw new TooLongError(`More than ${MAX_CODES} codes needed.`);
 			rest = { ...rest, text: rest.text.slice(beginning.length), continued: true };
 		}
 		if (parts.length > MAX_CODES) throw new TooLongError(`More than ${MAX_CODES} codes needed.`);
@@ -112,9 +119,17 @@ export function split(topics: Topic[], maxBytes: number): string[] {
 	return parts.filter((part) => part.length > 0).map(serialize);
 }
 
-// The same rule for writing and reading; it belongs to the format.
-const cleanPassword = (password: string): string =>
-	password.normalize('NFC').trim().replace(/\s+/g, ' ');
+// The same rule for writing and reading; it belongs to the format. Phones like to turn plain quotes,
+// dashes and dots into typographic ones while typing.
+export const cleanPassword = (password: string): string =>
+	password
+		.normalize('NFC')
+		.replace(/[‘’‚‛]/g, "'")
+		.replace(/[“”„‟]/g, '"')
+		.replace(/[-‐‑–—]+/g, '-')
+		.replace(/…/g, '...')
+		.trim()
+		.replace(/\s+/g, ' ');
 
 async function deriveKey(
 	password: string,
@@ -186,6 +201,12 @@ export async function writeCodes(
 	);
 }
 
+/** A short name for a letter, printed on the paper to tell two prints apart. */
+export function markOf(letterId: string): string {
+	const [first = 0, second = 0] = fromBase64Url(letterId);
+	return ((first << 8) | second).toString(16).toUpperCase().padStart(4, '0');
+}
+
 /** Reads which letter a code belongs to; null when it is not one of ours. */
 export function readHeader(code: string): CodeHeader | null {
 	try {
@@ -212,15 +233,24 @@ export class LetterReader {
 		});
 		const first = known[0];
 		if (!first) return null;
-		const { letterId, count } = first.header;
+		const { letterId } = first.header;
 
 		if (this.#key?.letterId !== letterId || this.#key.password !== password) {
 			this.#key = { letterId, password, key: deriveKey(password, fromBase64Url(letterId)) };
 		}
-		const key = await this.#key.key;
+		let key: CryptoKey;
+		try {
+			key = await this.#key.key;
+		} catch (error) {
+			// Otherwise a second attempt would only repeat the remembered failure.
+			this.#key = null;
+			throw error;
+		}
 
 		const opened = new Map<number, Section[]>();
-		const damaged: number[] = [];
+		const failed = new Set<number>();
+		// Only a decrypted code can be trusted to know how many there are.
+		let count = 0;
 		for (const { header, bytes } of known) {
 			if (header.letterId !== letterId) continue;
 			try {
@@ -235,12 +265,20 @@ export class LetterReader {
 				);
 				const text = new TextDecoder().decode(inflateSync(new Uint8Array(packed)));
 				opened.set(header.index, parse(text));
+				count = header.count;
 			} catch {
-				damaged.push(header.index);
+				failed.add(header.index);
 			}
 		}
 		if (opened.size === 0) return null;
-		return { pieces: join(opened, count), damaged };
+		const missing = Array.from({ length: count }, (_, position) => position + 1).filter(
+			(index) => !opened.has(index)
+		);
+		return {
+			pieces: join(opened, count),
+			missing,
+			damaged: missing.filter((index) => failed.has(index))
+		};
 	}
 }
 

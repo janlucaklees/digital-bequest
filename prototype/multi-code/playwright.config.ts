@@ -5,7 +5,7 @@ const { BASE_URL } = process.env;
 
 export default defineConfig({
 	testDir: 'tests',
-	workers: 3,
+	workers: 6,
 	timeout: 40_000,
 	use: { baseURL: BASE_URL ?? 'http://localhost:4173/', ignoreHTTPSErrors: true },
 	projects: [

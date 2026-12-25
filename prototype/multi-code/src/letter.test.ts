@@ -93,3 +93,30 @@ describe('letter', () => {
 			expect(readHeader(text)).toBeNull();
 	});
 });
+
+describe('letter with several copies of a code', () => {
+	const damage = (code: string): string =>
+		code.slice(0, 80) + (code[80] === 'A' ? 'B' : 'A') + code.slice(81);
+
+	it('uses the good copy when a damaged one was scanned first', async () => {
+		const codes = await writeCodes(topics, 'five words', MAX);
+		const letter = await open([damage(codes[0]!), ...codes]);
+		expect(letter?.missing).toEqual([]);
+		expect(letter?.damaged).toEqual([]);
+	});
+
+	it('does not believe the number of codes in a damaged one', async () => {
+		const codes = await writeCodes(topics, 'five words', MAX);
+		const bytes = Uint8Array.from(Buffer.from(codes[0]!, 'base64url'));
+		bytes[18] = 1;
+		const forged = Buffer.from(bytes).toString('base64url');
+		const letter = await open([forged, ...codes.slice(1)]);
+		expect(letter?.missing).toEqual([1]);
+		expect(letter?.pieces.at(-1)?.title).toBe('Wünsche');
+	});
+
+	it('accepts typographic quotes and dashes in the password', async () => {
+		const codes = await writeCodes(topics, `it's "one"--two...`, MAX);
+		expect(await open(codes, 'it’s „one“—two…')).not.toBeNull();
+	});
+});

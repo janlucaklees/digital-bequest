@@ -10,13 +10,15 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 	return element;
 }
 
-/** A visible field for a password that the browser neither checks online nor stores. */
+/** Keeps the browser from checking, correcting or storing what is typed. */
+export function leaveAlone<T extends HTMLInputElement | HTMLTextAreaElement>(field: T): T {
+	field.autocomplete = 'off';
+	field.autocapitalize = 'none';
+	field.spellcheck = false;
+	field.setAttribute('autocorrect', 'off');
+	return field;
+}
+
 export function passwordField(id: string): HTMLInputElement {
-	return el('input', {
-		id,
-		type: 'text',
-		autocomplete: 'off',
-		autocapitalize: 'none',
-		spellcheck: false
-	});
+	return leaveAlone(el('input', { id, type: 'text' }));
 }

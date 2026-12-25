@@ -1,12 +1,13 @@
 import { isCollectionChange, codesIn, type Collection } from './collection';
 import { el, passwordField } from './dom';
-import { LetterReader, type OpenedLetter } from './letter';
+import { LetterReader, markOf, type OpenedLetter } from './letter';
 import { readPhoto, startCamera } from './scanner';
 
 export function showReader(main: HTMLElement, collection: Collection): void {
 	const reader = new LetterReader();
 	let stopCamera: (() => void) | null = null;
-	let opened = false;
+	let opened: OpenedLetter | null = null;
+	let opening = false;
 
 	const list = el('ul', { className: 'codes' });
 	const progress = el('p');
@@ -21,10 +22,31 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 	const message = el('p');
 	message.setAttribute('role', 'alert');
 	const letterView = el('div', { id: 'letter' });
+	const others = el('div');
+	const change = el('button', {
+		type: 'button',
+		className: 'quiet',
+		textContent: 'Change this letter',
+		onclick: () => {
+			location.hash = `edit.${collection.codes.join('.')}`;
+		}
+	});
+
+	const otherLetters = (): HTMLElement[] =>
+		collection.otherLetters.map((id) =>
+			el('button', {
+				type: 'button',
+				className: 'quiet',
+				textContent: `Go to letter ${markOf(id)}`,
+				onclick: () => {
+					location.hash = `open=${id}`;
+				}
+			})
+		);
 
 	const missing = (): number[] =>
 		Array.from({ length: collection.count }, (_, index) => index + 1).filter(
-			(index) => !collection.has(index)
+			(index) => !collection.has(index) || !!opened?.damaged.includes(index)
 		);
 
 	const showCamera = (on: boolean): void => {
@@ -38,31 +60,35 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 	};
 
 	const showProgress = (): void => {
-		list.replaceChildren(
-			...Array.from({ length: collection.count }, (_, index) =>
-				el('li', {
-					className: collection.has(index + 1) ? 'found' : '',
-					textContent: collection.has(index + 1) ? `✓ Code ${index + 1}` : `Code ${index + 1}`
-				})
-			)
-		);
 		const open = missing();
+		list.replaceChildren(
+			...Array.from({ length: collection.count }, (_, position) => {
+				const index = position + 1;
+				const found = !open.includes(index);
+				return el('li', {
+					className: found ? 'found' : '',
+					textContent: found
+						? `✓ Code ${index}`
+						: `Code ${index}${collection.has(index) ? ': damaged, scan again' : ''}`
+				});
+			})
+		);
 		progress.textContent =
 			open.length === 0
 				? 'All codes are here.'
 				: `Still missing: code ${open.join(', ')}. If one cannot be read, open the letter without it.`;
 		if (open.length === 0) endCamera();
 		camera.hidden = photoButton.hidden = open.length === 0;
+		change.hidden = open.length > 0;
+		others.replaceChildren(...otherLetters());
 	};
 
-	const showLetter = ({ pieces, damaged }: OpenedLetter): void => {
+	const showLetter = ({ pieces, missing }: OpenedLetter, count: number): void => {
 		const gap = (): HTMLElement =>
 			el('p', {
 				className: 'gap',
 				textContent: 'A part is missing here, because a code is missing or damaged.'
 			});
-		const last = pieces.at(-1);
-		const highestShown = missing().concat(damaged).includes(collection.count);
 		letterView.replaceChildren(
 			...pieces
 				.flatMap((piece) => [
@@ -71,7 +97,7 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 					el('div', { className: 'text', textContent: piece.text })
 				])
 				.filter((node): node is HTMLElement => !!node),
-			...(last && highestShown ? [gap()] : [])
+			...(missing.includes(count) ? [gap()] : [])
 		);
 	};
 
@@ -81,22 +107,39 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 			message.textContent = 'Please enter the password.';
 			return;
 		}
-		open.disabled = true;
+		if (opening) return;
+		opening = open.disabled = true;
 		message.className = 'note';
 		message.textContent = 'Opening …';
 		const start = performance.now();
-		const letter = await reader.open(collection.codes, password.value).catch(() => null);
-		const duration = Math.round(performance.now() - start);
-		open.disabled = false;
-		opened = letter !== null;
-		if (!letter) {
+		let used = '';
+		let failure = '';
+		// Codes can arrive while the password is being worked on. Then it opens once more.
+		while (!failure && used !== collection.codes.join('.')) {
+			const codes = [...collection.codes];
+			used = codes.join('.');
+			try {
+				opened = await reader.open(codes, password.value);
+				if (!opened)
+					failure =
+						codes.length > 1
+							? 'This password does not open the letter. Please check it.'
+							: 'This does not open the letter. Please check the password. If it is right, the code may be damaged: scan another one.';
+			} catch (error) {
+				opened = null;
+				failure = `This browser could not open the letter: ${String(error)}`;
+			}
+		}
+		opening = open.disabled = false;
+		showProgress();
+		if (!opened) {
 			letterView.replaceChildren();
 			message.className = 'error';
-			message.textContent = 'This password does not open the letter. Please check it.';
+			message.textContent = failure;
 			return;
 		}
-		message.textContent = `Opened in ${duration} milliseconds.`;
-		showLetter(letter);
+		message.textContent = `Opened in ${Math.round(performance.now() - start)} milliseconds.`;
+		showLetter(opened, collection.count);
 	};
 
 	const take = (texts: string[]): void => {
@@ -105,14 +148,15 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 			scanMessage.textContent = 'This code does not belong to a letter.';
 			return;
 		}
-		const { added, foreign } = collection.add(codes);
-		if (foreign)
-			scanMessage.textContent =
-				'This code belongs to another letter, perhaps an older print of this one.';
-		if (added === 0) return;
-		scanMessage.textContent = '';
-		navigator.vibrate?.(60);
+		const { added, changed, foreign } = collection.add(codes);
+		scanMessage.textContent = foreign
+			? `A code of another letter was scanned, perhaps of an older print. This one has the mark ${markOf(collection.letterId)}.`
+			: '';
+		// The camera reports the same code many times per second.
+		if (!changed) return;
 		showProgress();
+		if (added === 0) return;
+		navigator.vibrate?.(60);
 		if (opened) void openLetter();
 	};
 
@@ -123,6 +167,7 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 		showCamera(true);
 		try {
 			stopCamera = await startCamera(video, take);
+			if (missing().length === 0) endCamera();
 		} catch {
 			showCamera(false);
 			scanMessage.textContent =
@@ -145,9 +190,9 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 	};
 	window.onstorage = (event) => {
 		if (!isCollectionChange(event)) return;
-		const before = collection.letterId;
 		collection.reload();
-		if (collection.letterId !== before) return location.reload();
+		// The codes were forgotten in another tab, so this one must not keep the text either.
+		if (collection.codes.length === 0) return location.reload();
 		showProgress();
 		if (opened) void openLetter();
 	};
@@ -156,17 +201,20 @@ export function showReader(main: HTMLElement, collection: Collection): void {
 	showProgress();
 	main.replaceChildren(
 		el('h1', { textContent: 'A letter for you' }),
+		el('p', { className: 'note', textContent: `Letter ${markOf(collection.letterId)}` }),
 		list,
 		progress,
 		camera,
 		photoButton,
 		scanMessage,
+		others,
 		video,
 		el('label', { htmlFor: password.id, textContent: 'Password' }),
 		password,
 		open,
 		message,
 		letterView,
+		change,
 		el('button', {
 			type: 'button',
 			className: 'quiet',
