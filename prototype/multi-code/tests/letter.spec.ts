@@ -11,7 +11,7 @@ test('collects codes opened one after the other, as the normal camera does', asy
 	expect(codes.length).toBeGreaterThan(1);
 	const first = await context.newPage();
 	await first.goto(`/#${codes[1]}`);
-	await expect(first.getByText('Still missing: code 1')).toBeVisible();
+	await expect(first.getByText('1 of 3 codes scanned')).toBeVisible();
 	expect(first.url()).not.toContain(codes[1]);
 
 	for (const [index, code] of codes.entries()) {
@@ -19,7 +19,7 @@ test('collects codes opened one after the other, as the normal camera does', asy
 		const tab = await context.newPage();
 		await tab.goto(`/#${code}`);
 	}
-	await expect(first.getByText('All codes are here.')).toBeVisible();
+	await expect(first.getByText('These notes are for you.')).toBeVisible();
 	await open(first);
 	for (const { title, text } of example) {
 		await expect(first.getByRole('heading', { name: title, exact: true })).toBeVisible();
@@ -50,9 +50,7 @@ test('says that a password is wrong or missing', async ({ page }) => {
 	await open(page, '');
 	await expect(page.getByText('Please enter the password.')).toBeVisible();
 	await open(page, 'something else');
-	await expect(
-		page.getByText('This does not open the letter. Please check the password.')
-	).toBeVisible();
+	await expect(page.getByText('This password does not fit.')).toBeVisible();
 });
 
 test('the link in the PDF brings all answers back', async ({ page }) => {
@@ -102,10 +100,12 @@ test('shows a code that arrives while the letter is being opened', async ({ page
 	const tab = await context.newPage();
 	await open(reader);
 	await tab.goto(`/#${codes[1]}`);
-	await expect(reader.getByText('✓ Code 2')).toBeVisible();
 	await expect(reader.getByText('Opening …')).toBeVisible();
 	await expect(reader.locator('#letter')).toContainText('marble-otter');
-	await expect(reader.getByText('Still missing: code 3')).toBeVisible();
+	await reader.getByRole('button', { name: 'Scan the missing codes' }).click();
+	await expect(reader.getByText('2 of 3 codes scanned')).toBeVisible();
+	await expect(reader.getByLabel('Code 3: missing')).toBeVisible();
+	await reader.getByRole('button', { name: 'Go on without the missing codes' }).click();
 	await expect(reader.getByText('A part is missing here')).toBeVisible();
 });
 
@@ -119,12 +119,14 @@ test('keeps the collected codes when one of another print is scanned', async ({
 	await reader.goto(`/#${newer.codes[0]}`);
 	const tab = await context.newPage();
 	await tab.goto(`/#${older.codes[0]}`);
-	await expect(reader.getByText('Still missing: code 2, 3.')).toBeVisible();
-	await expect(tab.getByText('Still missing: code 2, 3.')).toBeVisible();
+	await expect(reader.getByText('1 of 3 codes scanned')).toBeVisible();
+	await expect(tab.getByText('1 of 3 codes scanned')).toBeVisible();
 	// From the older letter there is a way to the newer one, with its codes still there.
-	await tab.getByRole('button', { name: /^Go to letter/ }).click();
-	const mark = (await reader.getByText(/^Letter /).textContent())!;
-	await expect(tab.getByText(mark, { exact: true })).toBeVisible();
+	const other = tab.getByRole('button', { name: /^Go to letter/ });
+	const newerName = (await other.textContent())!;
+	await other.click();
+	await expect(other).toBeVisible();
+	await expect(other).not.toHaveText(newerName);
 	await open(tab);
 	await expect(tab.locator('#letter')).toContainText('482913');
 	expect(tab.url()).toBe(reader.url());
@@ -137,10 +139,12 @@ test('replaces a damaged code by scanning it again', async ({ page, context }) =
 	await reader.goto(`/#${codes[0]}`);
 	await tab.goto(`/#${codes[1]!.slice(0, 200)}`);
 	await open(reader);
-	await expect(reader.getByText('Code 2: damaged, scan again')).toBeVisible();
+	await reader.getByRole('button', { name: 'Scan the missing codes' }).click();
+	await expect(reader.getByLabel('Code 2: damaged, scan again')).toBeVisible();
 	await tab.goto('about:blank');
 	await tab.goto(`/#${codes[1]}`);
-	await expect(reader.getByText('✓ Code 2')).toBeVisible();
+	await expect(reader.getByLabel('Code 2: scanned')).toBeVisible();
+	await reader.getByRole('button', { name: 'Go on without the missing codes' }).click();
 	await expect(reader.locator('#letter')).toContainText('marble-otter');
 });
 
@@ -152,6 +156,7 @@ test('forgets the codes in every tab', async ({ page, context }) => {
 	await two.goto(`/#${codes[1]}`);
 	await open(one);
 	await expect(one.locator('#letter')).toContainText('482913');
+	await open(two);
 	await two.getByRole('button', { name: 'Finished: forget the scanned codes' }).click();
 	await expect(one.getByText('The scanned codes are no longer here.')).toBeVisible();
 });
@@ -164,6 +169,23 @@ test('a reload does not lose the link for changing the letter', async ({ page })
 	await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page.getByLabel('Phone', { exact: true })).toHaveValue(example[0]!.text);
+});
+
+test('speaks German on a German phone', async ({ page, browser, baseURL }) => {
+	const { codes } = await createLetter(page);
+	const context = await browser.newContext({ locale: 'de-DE', baseURL, ignoreHTTPSErrors: true });
+	const german = await context.newPage();
+	await german.goto(`/#${codes[0]}`);
+	await expect(german.getByText('1 von 3 Codes gescannt')).toBeVisible();
+	await context.close();
+});
+
+test('names the way out when there is no camera', async ({ page, browserName }) => {
+	test.skip(browserName === 'firefox', 'Firefox waits for an answer to its question');
+	const { codes } = await createLetter(page);
+	await page.goto(`/#${codes[0]}`);
+	await expect(page.getByText('The camera cannot be used here.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start the camera' })).toBeVisible();
 });
 
 test('says so when the connection breaks while loading', async ({ page }) => {
@@ -196,10 +218,13 @@ test.describe('with a picture of the printed page', () => {
 				await import('node:fs/promises').then((fs) => fs.readFile('fixture/letter.json', 'utf8'))
 			) as { codes: string[] };
 			await page.goto(`/#${codes[1]}`);
-			if (way === 'camera')
-				await page.getByRole('button', { name: 'Scan the other codes' }).click();
-			else await page.locator('input[type=file]').setInputFiles('fixture/desk.png');
-			await expect(page.getByText('All codes are here.')).toBeVisible({ timeout: 25_000 });
+			// The camera starts by itself.
+			if (way === 'photo') await page.locator('input[type=file]').setInputFiles('fixture/desk.png');
+			await expect(page.getByText('These notes are for you.')).toBeVisible({ timeout: 25_000 });
+			// The camera is off again.
+			expect(
+				await page.locator('video').evaluate((video) => (video as HTMLVideoElement).srcObject)
+			).toBeNull();
 			await open(page);
 			await expect(page.locator('#letter')).toContainText('burn them');
 		});

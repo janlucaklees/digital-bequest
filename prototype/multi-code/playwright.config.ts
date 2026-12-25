@@ -10,7 +10,8 @@ export default defineConfig({
 	use: { baseURL: BASE_URL ?? 'http://localhost:4173/', ignoreHTTPSErrors: true },
 	projects: [
 		{
-			name: 'chromium',
+			name: 'camera',
+			grep: /by camera/,
 			use: {
 				browserName: 'chromium',
 				permissions: ['camera'],
@@ -23,7 +24,9 @@ export default defineConfig({
 				}
 			}
 		},
-		// The engine of the iPhone. Only Chromium can be given a film as its camera.
+		// Without a camera. Only Chromium can be given a film as one.
+		{ name: 'chromium', use: { browserName: 'chromium' }, grepInvert: /by camera/ },
+		// The engine of the iPhone.
 		{ name: 'webkit', use: { browserName: 'webkit' }, grepInvert: /by camera/ },
 		{ name: 'firefox', use: { browserName: 'firefox' }, grepInvert: /by camera/ }
 	],

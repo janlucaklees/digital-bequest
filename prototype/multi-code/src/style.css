@@ -1,119 +1,266 @@
+/* Look taken from the chosen design, design/proposals/src/4-black-cross.css on the branch
+   claude/design-proposals-1305b9: black on white, square corners, no grey areas. */
+@font-face {
+	font-family: Commissioner;
+	font-weight: 100 900;
+	src: url('./fonts/commissioner-latin-full-normal.woff2') format('woff2');
+}
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
 :root {
 	color-scheme: light;
 	font:
-		18px/1.5 system-ui,
+		400 1.15rem/1.5 Commissioner,
 		sans-serif;
-	color: #1b2733;
-	background: #f6f7f9;
-}
-body {
-	margin: 0;
-}
-main {
-	max-width: 42rem;
-	margin: 0 auto;
-	padding: 1rem 1rem 4rem;
-}
-.banner {
-	margin: 0;
-	padding: 0.4rem 1rem;
-	background: #fff3c4;
-	text-align: center;
-	font-size: 0.9rem;
-}
-h1 {
-	font-size: 1.6rem;
-	line-height: 1.2;
-}
-h2 {
-	font-size: 1.15rem;
-	margin: 1.5rem 0 0.3rem;
-}
-label {
-	display: block;
-	font-weight: 600;
-	margin-top: 1.2rem;
-}
-textarea,
-input[type='text'] {
-	box-sizing: border-box;
-	width: 100%;
-	padding: 0.7rem;
-	font: inherit;
-	border: 1px solid #8794a3;
-	border-radius: 8px;
+	font-variation-settings: 'FLAR' 60;
+	color: #000;
 	background: #fff;
 }
-button,
-.button {
-	display: inline-block;
-	margin: 1rem 0.5rem 0 0;
-	padding: 0.7rem 1.1rem;
-	font: inherit;
-	font-weight: 600;
-	border: 1px solid #274472;
-	border-radius: 8px;
-	background: #274472;
-	color: #fff;
-	cursor: pointer;
-}
-button.quiet,
-.button.quiet {
-	background: transparent;
-	color: #274472;
-}
-button:disabled {
-	opacity: 0.5;
-}
-.button input {
-	display: none;
-}
-video {
-	width: 100%;
-	max-height: 60vh;
-	margin-top: 1rem;
-	border-radius: 8px;
-	background: #000;
-	object-fit: cover;
-}
-.codes {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.6rem;
-	padding: 0;
-	list-style: none;
-}
-.codes li {
-	padding: 0.4rem 0.9rem;
-	border: 2px dashed #8794a3;
-	border-radius: 8px;
-}
-.codes li.found {
-	border: 2px solid #1c7a45;
-	background: #e2f4e9;
-}
-.text {
-	white-space: pre-wrap;
-	overflow-wrap: anywhere;
-	padding: 0.8rem;
-	border-radius: 8px;
-	background: #fff;
-}
-.gap,
-.error {
-	padding: 0.6rem 0.8rem;
-	border-left: 4px solid #b3261e;
-	background: #fdecea;
-}
-.note {
-	color: #55606c;
-	font-size: 0.9rem;
+body,
+h1,
+h2,
+h3,
+p,
+ol {
+	margin: 0;
 }
 [hidden] {
 	display: none !important;
 }
-details.measure {
-	max-width: 40rem;
-	margin: 0 auto 4rem;
-	padding: 0 1rem;
+:focus-visible {
+	outline: 4px solid #000;
+	outline-offset: 3px;
+}
+main,
+.measure {
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: 16px 20px 40px;
+}
+.banner {
+	padding: 6px 20px;
+	background: #fff3c4;
+	text-align: center;
+	font-size: 0.9rem;
+}
+.reading .banner {
+	display: none;
+}
+.measure {
+	font-size: 1rem;
+}
+
+header {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 14px;
+	margin-bottom: 18px;
+}
+header img {
+	width: 34px;
+}
+header h1 {
+	font-size: 1.35rem;
+	font-weight: 300;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+h1,
+h2 {
+	font-size: clamp(1.75rem, 4.4vw, 3rem);
+	line-height: 1.12;
+	font-weight: 300;
+	text-wrap: balance;
+}
+h3 {
+	margin: 40px 0 10px;
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+.lead {
+	margin-top: 12px;
+	font-size: 1.2rem;
+}
+.small {
+	margin-top: 10px;
+	font-size: 1.05rem;
+}
+
+label {
+	display: block;
+	margin: 26px 0 8px;
+	font-weight: 600;
+}
+textarea,
+input[type='text'] {
+	display: block;
+	width: 100%;
+	padding: 16px 18px;
+	font: inherit;
+	color: inherit;
+	border: 2px solid #000;
+	border-radius: 0;
+	background: #fff;
+}
+input[type='text'] {
+	font-size: 1.3rem;
+}
+input[type='file'] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+}
+button,
+.button {
+	display: block;
+	width: 100%;
+	margin-top: 26px;
+	padding: 20px;
+	font: inherit;
+	font-size: 1.3rem;
+	font-weight: 500;
+	text-align: center;
+	text-decoration: none;
+	border: 2px solid #000;
+	border-radius: 0;
+	background: #000;
+	color: #fff;
+	cursor: pointer;
+}
+button.quiet {
+	background: #fff;
+	color: #000;
+}
+button:disabled {
+	background: #fff;
+	color: #000;
+	font-weight: 300;
+}
+.link,
+button.link {
+	display: block;
+	width: auto;
+	margin: 14px 0 0;
+	padding: 8px 0;
+	border: 0;
+	background: none;
+	color: #000;
+	font-size: 1.15rem;
+	font-weight: 400;
+	text-align: left;
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	cursor: pointer;
+}
+.link:focus-within {
+	outline: 4px solid #000;
+	outline-offset: 3px;
+}
+
+.progress {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	margin: 16px 0 10px;
+}
+.count {
+	font-size: 1.15rem;
+	font-weight: 600;
+}
+.boxes {
+	display: flex;
+	gap: 6px;
+	padding: 0;
+	list-style: none;
+}
+.boxes li {
+	width: 32px;
+	height: 32px;
+	border: 2px solid #000;
+	line-height: 28px;
+	text-align: center;
+	font-size: 1.05rem;
+}
+.boxes .found {
+	background: #000;
+	color: #fff;
+	font-weight: 600;
+}
+.boxes .damaged {
+	border-style: dashed;
+}
+.camera {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: min(100vw - 40px, 48svh);
+	border: 2px solid #000;
+	overflow: hidden;
+}
+.camera p {
+	padding: 20px;
+	text-align: center;
+}
+.camera video {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	visibility: hidden;
+}
+.camera.on video {
+	visibility: visible;
+}
+.camera.on p {
+	visibility: hidden;
+}
+/* A black frame closes in for a moment when a code has been read. */
+.camera::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+}
+.camera.hit::after {
+	animation: hit 0.7s ease-out;
+}
+@keyframes hit {
+	from {
+		box-shadow: inset 0 0 0 28px #000;
+	}
+	to {
+		box-shadow: inset 0 0 0 0 #000;
+	}
+}
+.scan-message:not(:empty) {
+	margin-top: 16px;
+	padding-left: 16px;
+	border-left: 8px solid #000;
+}
+
+.said {
+	padding-left: 16px;
+	border-left: 2px solid #000;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.note {
+	margin: 30px 0;
+	padding: 2px 0 2px 16px;
+	border-left: 8px solid #000;
+	font-weight: 600;
+}
+.alarm,
+.error {
+	margin-top: 22px;
+	padding: 16px 20px;
+	background: #000;
+	color: #fff;
 }

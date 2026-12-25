@@ -2,6 +2,7 @@ import { Collection, codesIn } from './collection';
 import { el, passwordField } from './dom';
 import { LetterReader, measureRounds, readHeader, type Topic } from './letter';
 import { showReader } from './reader';
+import { texts } from './texts';
 
 // Loaded only for writing: whoever opens a letter does not need the PDF library.
 const showWriter = async (...rest: [Topic[]?, string?]): Promise<void> => {
@@ -28,7 +29,7 @@ function showUnlock(codes: string[]): void {
 	const button = el('button', { type: 'button', textContent: 'Continue' });
 	button.onclick = async () => {
 		button.disabled = true;
-		message.className = 'note';
+		message.className = 'small';
 		message.textContent = 'Opening …';
 		const letter = await new LetterReader().open(codes, password.value).catch(() => null);
 		button.disabled = false;
@@ -103,9 +104,7 @@ function start(): void {
 		main.replaceChildren(
 			el('p', {
 				className: 'error',
-				textContent: letterId
-					? 'The scanned codes are no longer here. Please scan them from the paper again.'
-					: 'This link is damaged. Please scan the code once more.'
+				textContent: letterId ? texts.codesGone : texts.linkDamaged
 			})
 		);
 		return;

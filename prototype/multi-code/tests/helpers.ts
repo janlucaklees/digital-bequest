@@ -23,6 +23,10 @@ export async function createLetter(page: Page, saveAs?: string): Promise<Letter>
 }
 
 export const open = async (page: Page, password = PASSWORD): Promise<void> => {
+	// The page reloads itself when only the part after the # has changed.
+	await page.getByRole('heading', { name: 'Digital Bequest' }).waitFor();
+	const goOn = page.getByRole('button', { name: 'Go on without the missing codes' });
+	if (await goOn.isVisible()) await goOn.click();
 	await page.getByLabel('Password', { exact: true }).fill(password);
-	await page.getByRole('button', { name: 'Open the letter' }).click();
+	await page.getByRole('button', { name: 'Open the notes' }).click();
 };
