@@ -1,0 +1,900 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>Digital Bequest: structure draft 1</title>
+		<style>
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				font:
+					300 16px/1.6 Roboto,
+					'Helvetica Neue',
+					Arial,
+					sans-serif;
+				color: #4a545c;
+				background: #fff;
+			}
+			h1,
+			h2,
+			h3 {
+				font-weight: 300;
+				line-height: 1.25;
+				margin: 0 0 0.5rem;
+				color: #333;
+			}
+			h1 {
+				font-size: 2rem;
+			}
+			h2 {
+				font-size: 1.6rem;
+			}
+			h3 {
+				font-size: 1.15rem;
+			}
+			p {
+				margin: 0 0 1rem;
+			}
+			ul,
+			ol {
+				margin: 0 0 1rem;
+				padding-left: 1.3rem;
+			}
+			b,
+			strong {
+				font-weight: 600;
+			}
+			.mock {
+				background: #fff3c4;
+				color: #4d3f00;
+				font-size: 0.85rem;
+				padding: 0.6rem 1rem;
+				border-bottom: 1px solid #e0cb7a;
+			}
+			.mock .row {
+				max-width: 760px;
+				margin: 0 auto;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem 0.6rem;
+				align-items: center;
+			}
+			.mock button,
+			.mock select {
+				font: inherit;
+				padding: 0.25rem 0.6rem;
+				border: 1px solid #a89345;
+				background: #fffbe8;
+				color: inherit;
+				border-radius: 3px;
+				cursor: pointer;
+				min-height: 32px;
+				max-width: 100%;
+			}
+			.mock button[aria-pressed='true'] {
+				background: #4d3f00;
+				color: #fff;
+			}
+			main {
+				max-width: 760px;
+				margin: 0 auto;
+				padding: 1.5rem 1rem 7rem;
+			}
+			button {
+				font: inherit;
+				cursor: pointer;
+			}
+			.btn {
+				background: #2f6fbf;
+				color: #fff;
+				border: 1px solid #2f6fbf;
+				border-radius: 4px;
+				padding: 0.55rem 1.2rem;
+				font-weight: 600;
+				min-height: 44px;
+			}
+			.btn.alt {
+				background: #fff;
+				color: #2f6fbf;
+			}
+			.btn:disabled {
+				background: #c8ced3;
+				border-color: #c8ced3;
+				cursor: not-allowed;
+			}
+			.link {
+				background: none;
+				border: 0;
+				color: #2f6fbf;
+				text-decoration: underline;
+				padding: 0.4rem 0;
+				min-height: 44px;
+			}
+			:focus-visible {
+				outline: 3px solid #f0a500;
+				outline-offset: 2px;
+			}
+			.steps {
+				display: flex;
+				gap: 0.3rem;
+				list-style: none;
+				padding: 0;
+				margin: 0 0 1.5rem;
+				border-bottom: 1px solid #d1d1d1;
+				overflow-x: auto;
+			}
+			.steps button {
+				background: none;
+				border: 0;
+				border-bottom: 3px solid transparent;
+				padding: 0.5rem 0.6rem;
+				color: #606c76;
+				white-space: nowrap;
+				min-height: 44px;
+			}
+			.steps button[aria-current='step'] {
+				border-color: #2f6fbf;
+				color: #222;
+				font-weight: 600;
+			}
+			.topic {
+				border: 1px solid #d1d1d1;
+				border-radius: 4px;
+				margin-bottom: 0.5rem;
+			}
+			.topic > button {
+				width: 100%;
+				text-align: left;
+				background: none;
+				border: 0;
+				padding: 0.8rem 1rem;
+				display: flex;
+				justify-content: space-between;
+				gap: 1rem;
+				align-items: center;
+				min-height: 52px;
+				color: #222;
+			}
+			.topic .st {
+				font-size: 0.85rem;
+				color: #606c76;
+				white-space: nowrap;
+			}
+			.topic .st.ok {
+				color: #1c7a43;
+				font-weight: 600;
+			}
+			.topic .in {
+				padding: 0 1rem 1rem;
+			}
+			.topic.skip > button {
+				color: #757f87;
+			}
+			textarea,
+			input {
+				width: 100%;
+				font: inherit;
+				font-weight: 400;
+				line-height: 1.5;
+				padding: 0.6rem;
+				border: 1px solid #9aa4ab;
+				border-radius: 4px;
+				color: #111;
+				background: #fff;
+			}
+			textarea {
+				min-height: 9rem;
+				resize: vertical;
+			}
+			.chips {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.4rem;
+				margin: 0 0 0.8rem;
+			}
+			.chip {
+				border: 1px solid #9aa4ab;
+				background: #f4f5f6;
+				border-radius: 99px;
+				padding: 0.3rem 0.8rem;
+				color: #333;
+				min-height: 38px;
+				text-align: left;
+			}
+			.chip.on {
+				background: #e3f3e9;
+				border-color: #1c7a43;
+			}
+			.lab {
+				font-size: 0.9rem;
+				font-weight: 600;
+				margin: 0.6rem 0 0.3rem;
+				color: #333;
+			}
+			.tip {
+				border-left: 3px solid #f0a500;
+				padding: 0.3rem 0.8rem;
+				margin: 0.8rem 0;
+				font-size: 0.95rem;
+			}
+			.bad {
+				border-left: 3px solid #c0392b;
+				padding: 0.5rem 0.8rem;
+				margin: 0.8rem 0;
+				background: #fdf1ef;
+				color: #7a1f14;
+			}
+			.acts {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.6rem 1rem;
+				align-items: center;
+				margin-top: 1rem;
+			}
+			.meter {
+				position: fixed;
+				left: 0;
+				right: 0;
+				bottom: 0;
+				background: #fff;
+				border-top: 1px solid #d1d1d1;
+				padding: 0.6rem 1rem;
+			}
+			.meter > div {
+				max-width: 760px;
+				margin: 0 auto;
+				font-size: 0.9rem;
+			}
+			.bar {
+				height: 8px;
+				background: #e1e1e1;
+				border-radius: 4px;
+				overflow: hidden;
+				margin-top: 0.3rem;
+			}
+			.bar i {
+				display: block;
+				height: 100%;
+				background: #2f6fbf;
+			}
+			.over .bar i {
+				background: #c0392b;
+			}
+			.over {
+				color: #7a1f14;
+			}
+			.where {
+				display: flex;
+				gap: 0.6rem;
+				align-items: flex-start;
+				margin: 0.8rem 0;
+				font-size: 0.95rem;
+			}
+			.where input {
+				width: 20px;
+				height: 20px;
+				margin-top: 0.2rem;
+				flex: none;
+			}
+			.paper {
+				border: 1px solid #d1d1d1;
+				box-shadow: 0 5px 20px #0002;
+				padding: 2rem;
+				margin: 1rem auto;
+				max-width: 560px;
+				color: #222;
+			}
+			.paper .msg {
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+			}
+			.qr {
+				display: block;
+				width: 230px;
+				max-width: 100%;
+				aspect-ratio: 1;
+				margin: 1.5rem auto 0.5rem;
+				border: 10px double #333;
+				background: #f4f5f6;
+				color: #333;
+			}
+			.kv {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.2rem 0.8rem;
+				align-items: center;
+				border: 1px solid #d1d1d1;
+				border-radius: 4px;
+				padding: 0.5rem 0.7rem;
+				margin: 0.4rem 0;
+			}
+			.kv span {
+				font-size: 0.9rem;
+				flex: 1 0 100%;
+			}
+			.kv code {
+				font:
+					600 1.1rem/1.5 ui-monospace,
+					Menlo,
+					Consolas,
+					monospace;
+				color: #111;
+				overflow-wrap: anywhere;
+				flex: 1 1 60%;
+				min-width: 0;
+			}
+			.kv button {
+				border: 1px solid #9aa4ab;
+				background: #fff;
+				border-radius: 4px;
+				padding: 0.3rem 0.7rem;
+				min-height: 38px;
+				color: #333;
+			}
+			.said {
+				color: #111;
+				font-weight: 400;
+				overflow-wrap: anywhere;
+			}
+			.said p {
+				margin: 0.4rem 0;
+			}
+			.help {
+				background: #f4f5f6;
+				border-radius: 4px;
+				padding: 0.7rem 0.9rem;
+				margin: 0 0 0.9rem;
+				font-size: 0.95rem;
+			}
+			pre {
+				white-space: pre-wrap;
+				overflow-wrap: anywhere;
+				background: #f4f5f6;
+				padding: 1rem;
+				color: #111;
+			}
+			@media (max-width: 560px) {
+				.steps {
+					gap: 0;
+				}
+				.steps li {
+					flex: 1;
+				}
+				.steps button {
+					white-space: normal;
+					width: 100%;
+					font-size: 0.85rem;
+					line-height: 1.25;
+					padding: 0.5rem 0.2rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div class="mock">
+			<div class="row">
+				<b
+					>Draft 1: structure only, not the visual design. All data is made up, nothing is
+					encrypted.</b
+				>
+			</div>
+			<div class="row" style="margin-top: 0.4rem">
+				Look at: <button data-view="write">The person writing</button
+				><button data-view="survivor">The survivor</button>
+				<button data-act="example">Fill in example</button
+				><button data-act="empty">Start empty</button>
+				<label
+					>Space:
+					<select id="limit">
+						<option value="815">815, like today</option>
+						<option value="2000" selected>2000, needed for a full example</option>
+					</select></label
+				>
+			</div>
+		</div>
+		<main id="app"></main>
+		<div class="meter" id="meter" aria-live="polite"></div>
+		<script>
+			const SAMPLE = {
+				phone:
+					'Black Pixel 8, usually in my jacket.\nPIN: 482915\nSIM PIN (after a restart): 7731\nThe fingerprint will not work for you, the PIN always does.',
+				computer:
+					'Grey ThinkPad on my desk.\nIt only starts with the small blue USB stick plugged in. The stick is on my key ring. Plug it in first, then press the power button.\nDisk password: lamp-river-anchor-42\nLogin password: Tulip!Garden7\nOnce it is running you can pull the stick out.',
+				manager:
+					'I use 1Password. Every other password is in there.\nEasiest way: open it on my phone, it is already set up there.\nPassword: seven-quiet-otters-paint\nOn a new device you also need these:\nAddress: my.1password.com\nEmail: robin@example.org\nSecret key: A3-EXAMPL-E4K7QD-9XW2M-TR6HB-PZ3VN-C8JYF',
+				email:
+					'robin@example.org is the one that matters, password resets for everything else go there. Its password is in 1Password.',
+				codes:
+					'The codes come from the app Aegis on my phone. App password: maple-stone-9\nBackup codes are printed out in the red folder.',
+				photos:
+					'All family photos are on the black drive in the desk drawer (no password) and in Google Photos. Please copy them before you close the Google account.',
+				money:
+					'Current account at Sparkasse, savings at ING. PayPal is linked to the current account. No crypto.',
+				contracts:
+					'Cancel: Netflix, Spotify, gym (FitPoint).\nKeep until the very end: my phone contract and the domain berger.example, my email runs on it.',
+				people:
+					'Will and insurance papers are in the red folder, bottom shelf in the study.\nJonas knows my computers and will help you: 0151 5550123',
+				wishes:
+					'Please delete my Instagram. Do not read my old diaries on the laptop, just delete the folder.'
+			};
+			const L = (...labels) => labels.map((l) => l + ': ').join('\n');
+			// core: opens everything else. plain: usually no secret, so it may go on the paper.
+			// chips: [button label, text it adds]. help: shown to the survivor, never stored in the code.
+			const TOPICS = [
+				{
+					id: 'phone',
+					core: 1,
+					name: 'Phone',
+					ask: 'How do they get into your phone?',
+					chips: [
+						['Which phone, where is it', 'My phone is '],
+						['PIN or password', L('PIN')],
+						['SIM PIN', L('SIM PIN (after a restart)')],
+						['Second phone or tablet', L('Tablet PIN')]
+					],
+					forget:
+						'After a restart many phones also ask for the SIM PIN. Your fingerprint and face will not work for them.',
+					help: 'Start here. Many login codes arrive on this phone. Keep it charged and keep the phone contract running until everything else is done.'
+				},
+				{
+					id: 'computer',
+					core: 1,
+					name: 'Computer',
+					ask: 'How do they start your computer and log in?',
+					chips: [
+						['Which computer, where is it', 'My computer is '],
+						['Something needed to start it', 'It only starts when '],
+						['Disk password', L('Disk password')],
+						['Login password', L('Login password')],
+						['Second computer', 'The other computer: ']
+					],
+					forget:
+						'Walk through it in your head from pressing the power button. Is there a USB stick, a key or an extra password you no longer think about?',
+					help: 'Read the whole note before you switch the computer on.'
+				},
+				{
+					id: 'manager',
+					core: 1,
+					name: 'Password manager',
+					ask: 'Where are all your other passwords?',
+					chips: [
+						['1Password', 'I use 1Password.\n' + L('Address', 'Email', 'Secret key', 'Password')],
+						[
+							'Bitwarden',
+							'I use Bitwarden.\n' +
+								L('Email', 'Master password', 'Where the login code comes from')
+						],
+						['KeePass', 'I use KeePass.\n' + L('Where the file is', 'Password', 'Key file')],
+						[
+							'Apple or Google',
+							'My passwords are saved in my Apple / Google account.\n' + L('Account', 'Password')
+						],
+						['Another one', 'I use ___.\n' + L('Where to log in', 'Email', 'Password')],
+						['A notebook', 'My passwords are in a notebook. It is ']
+					],
+					forget:
+						'A password alone is often not enough on a new device. 1Password also needs the secret key. Everything stored in the manager does not have to be written down here again.',
+					help: 'This opens all other accounts. Look here first whenever you need a password.'
+				},
+				{
+					id: 'email',
+					core: 1,
+					name: 'Email',
+					ask: 'Which email address do your other accounts depend on?',
+					chips: [
+						['Most important address', L('Main address')],
+						['Password', L('Email password')],
+						['Password is in the manager', 'The password is in the password manager.']
+					],
+					forget: 'Whoever can read this inbox can reset almost every other password.',
+					help: 'Do not close this mailbox yet. Password resets for other accounts are sent here.'
+				},
+				{
+					id: 'codes',
+					core: 1,
+					name: 'Login codes',
+					ask: 'Does anything ask you for a code besides the password?',
+					chips: [
+						['Codes come by SMS', 'The codes come by SMS to my phone.'],
+						['Codes come from an app', L('App for the codes', 'App password')],
+						['Security key', 'I use a security key. It is '],
+						['Backup codes', 'Backup codes are ']
+					],
+					forget: 'Without these codes the right password is still not enough.',
+					help: 'If a website asks for a code after the password, this is where it comes from.'
+				},
+				{
+					id: 'photos',
+					name: 'Photos and files',
+					ask: 'Where are the photos and documents they will want to keep?',
+					chips: [
+						['Hard drive or USB stick', 'The photos are on '],
+						['Online storage', 'They are also in '],
+						['Backup password', L('Backup password')],
+						['Home server', 'The home server is ']
+					],
+					forget: 'Online photos can disappear when an account is closed or no longer paid for.',
+					help: 'Make a copy of what you want to keep before any account is closed.'
+				},
+				{
+					id: 'money',
+					name: 'Money',
+					ask: 'Where do you have money that nobody would find on paper?',
+					chips: [
+						['Banks', 'Accounts at '],
+						['PayPal and similar', 'PayPal is '],
+						['Shares', 'Shares are at '],
+						['Crypto: where the recovery words are', 'The recovery words are ']
+					],
+					forget: 'Naming the bank is enough. Heirs get access from the bank, not with your login.',
+					help: 'Contact the banks directly. Do not make transfers with the login of the person who died.'
+				},
+				{
+					id: 'contracts',
+					plain: 1,
+					name: 'Contracts and subscriptions',
+					ask: 'What keeps costing money, and what must not be cancelled too early?',
+					chips: [
+						['Can be cancelled', 'Cancel: '],
+						['Keep until the end', 'Keep until the very end: '],
+						['Websites and domains', 'Domain: '],
+						['Things others in the house use', 'The family also uses ']
+					],
+					forget:
+						'If your email runs on your own domain, it stops when the domain does. Internet, streaming and smart home may be in your name for everyone.',
+					help: 'Cancel the phone contract and anything the email depends on last.'
+				},
+				{
+					id: 'people',
+					plain: 1,
+					first: 1,
+					name: 'People and papers',
+					ask: 'Who can help them, and where are the important papers?',
+					chips: [
+						['Someone who knows computers', 'For computer questions ask '],
+						['Who should be told', 'Please also tell '],
+						['Will and insurance', 'The will and insurance papers are '],
+						['Power of attorney', 'The power of attorney is '],
+						['Safe', 'The safe is ']
+					],
+					forget:
+						'People outside the family, like online friends or clubs, often never hear about it.',
+					help: 'You do not have to do this alone. Ask for help early.'
+				},
+				{
+					id: 'wishes',
+					plain: 1,
+					first: 1,
+					name: 'Your wishes',
+					ask: 'What should happen to your things, and what only you take care of?',
+					chips: [
+						['Social media', 'Please delete / keep my '],
+						['Please do not read', 'Please do not read '],
+						['Pets', 'The pets need '],
+						['Things I do for others', 'Someone has to take over ']
+					],
+					forget: 'Pets, a club, a website for a friend: what would simply stop without you?',
+					help: 'Read this before you look through devices and accounts.'
+				},
+				{
+					id: 'other',
+					name: 'Anything else',
+					ask: 'What else would they never find out on their own?',
+					chips: [
+						['Home Wi-Fi', L('Wi-Fi password')],
+						['Smart home, alarm', 'The alarm is '],
+						['Work or clients', 'For work, please contact ']
+					],
+					forget: 'Go through a normal week: what do you open, unlock or switch on?',
+					help: ''
+				}
+			];
+			const LETTER =
+				'In the event of my death, scan this code with a phone camera. It opens what you need for my devices and accounts.';
+			const LCHIPS = [
+				['Who knows the password', '\n\nThe password for this page: ask '],
+				['Keep my phone', '\n\nPlease keep my phone charged and do not cancel its contract yet.'],
+				['Something personal', '\n\n']
+			];
+			let S;
+			const fresh = (ex) => ({
+				view: 'write',
+				step: 0,
+				open: ex ? null : 'phone',
+				t: ex ? { ...SAMPLE } : {},
+				skip: ex ? { other: 1 } : {},
+				plain: {},
+				letter: ex
+					? LETTER + '\n\nThe password for this page: ask Jonas or Kim, each of them knows it.'
+					: LETTER,
+				pw: ex ? 'demo' : '',
+				pw2: ex ? 'demo' : '',
+				unlocked: false,
+				sopen: null,
+				done: {},
+				err: '',
+				raw: false
+			});
+			S = fresh(true);
+			const $ = (s) => document.querySelector(s),
+				esc = (s) =>
+					s.replace(
+						/[&<>"]/g,
+						(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+					);
+			const has = (t) => !!(S.t[t.id] || '').trim();
+			const order = () => [...TOPICS.filter((t) => t.first), ...TOPICS.filter((t) => !t.first)];
+			const block = (t) => '# ' + t.name + '\n' + S.t[t.id].trim();
+			const stored = () =>
+				order()
+					.filter((t) => has(t) && !S.plain[t.id])
+					.map(block)
+					.join('\n\n');
+			const bytes = (s) => new TextEncoder().encode(s).length;
+			const limit = () => +$('#limit').value;
+			const over = () => bytes(stored()) - limit();
+			function meter() {
+				const m = $('#meter');
+				m.hidden = S.view !== 'write';
+				const b = bytes(stored()),
+					p = Math.round((b / limit()) * 100),
+					o = over() > 0;
+				m.className = 'meter' + (o ? ' over' : '');
+				m.innerHTML = `<div>${o ? `<b>Too much for one code.</b> About ${over()} characters have to go.` : `Space in the code: <b>${p}% used</b>, about ${-over()} characters left.`}<div class="bar"><i style="width:${Math.min(100, p)}%"></i></div></div>`;
+			}
+			function topic(t) {
+				const o = S.open === t.id,
+					x = S.t[t.id] || '';
+				const st = has(t)
+					? '<span class="st ok">Written ✓</span>'
+					: S.skip[t.id]
+						? '<span class="st">Not needed</span>'
+						: '<span class="st">Open</span>';
+				return `<div class="topic ${S.skip[t.id] && !has(t) ? 'skip' : ''}"><button data-open="${t.id}" aria-expanded="${o}"><span><b>${t.name}</b><br>${t.ask}</span>${st}</button>${
+					o
+						? `<div class="in">
+ <div class="lab">Worth mentioning. Tap to add it to your text:</div><div class="chips">${t.chips.map((c, i) => `<button class="chip ${x.includes(c[1].split('\n')[0].trim()) && c[1].trim() ? 'on' : ''}" data-chip="${i}">${c[0]}</button>`).join('')}</div>
+ <label class="lab" for="ta">In your own words</label><textarea id="ta" rows="7">${esc(x)}</textarea>
+ <div class="tip"><b>Easily forgotten:</b> ${t.forget}</div>
+ ${t.plain ? `<label class="where"><input type="checkbox" id="plain" ${S.plain[t.id] ? 'checked' : ''}><span><b>Not secret, print it readable on the paper.</b> Saves space in the code. Anyone who finds the paper can read it.</span></label>` : ''}
+ <div class="acts"><button class="btn" data-act="next">Next topic</button><button class="link" data-act="skip" ${has(t) ? 'hidden' : ''}>I do not need this</button></div></div>`
+						: ''
+				}</div>`;
+			}
+			const STEPS = ['What they need', 'Your letter', 'Password', 'Print'];
+			function write() {
+				let h = `<ol class="steps">${STEPS.map((s, i) => `<li><button data-step="${i}" ${i === S.step ? 'aria-current="step"' : ''}>${i + 1}. ${s}</button></li>`).join('')}</ol>`;
+				if (S.step === 0) {
+					const n = TOPICS.filter((t) => has(t) || S.skip[t.id]).length;
+					h += `<h1>What would they need without you?</h1><p>Go through the topics one by one. Write as you would explain it to them at the kitchen table. This part is locked with your password.</p><p><b>${n} of ${TOPICS.length}</b> topics looked at.</p>
+  <h2>The keys to everything else</h2><p>If you only have ten minutes, do these five.</p>${TOPICS.filter(
+		(t) => t.core
+	)
+		.map(topic)
+		.join('')}
+  <h2 style="margin-top:2rem">Good to know</h2><p>Without these they would search for a long time.</p>${TOPICS.filter(
+		(t) => !t.core
+	)
+		.map(topic)
+		.join('')}
+  <div class="acts"><button class="btn" data-step="1">Continue to your letter</button></div>`;
+				}
+				if (S.step === 1)
+					h += `<h1>Your letter on the paper</h1><p>This is printed readable next to the code. No passwords here: anyone who finds the paper can read it.</p>
+  <div class="lab">Worth mentioning. Tap to add it:</div><div class="chips">${LCHIPS.map((c, i) => `<button class="chip" data-lchip="${i}">${c[0]}</button>`).join('')}</div>
+  <label class="lab" for="letter">Your letter</label><textarea id="letter" rows="10">${esc(S.letter)}</textarea><div class="acts"><button class="btn" data-step="2">Continue to the password</button></div>`;
+				if (S.step === 2)
+					h += `<h1>The password they will need</h1><p>Without it nobody can read your notes, and nobody can recover it. Tell it to the people you trust, and do not keep it with the paper.</p>
+  <label class="lab" for="pw">Password</label><input id="pw" type="password" autocomplete="off" value="${esc(S.pw)}"><label class="lab" for="pw2">Repeat it</label><input id="pw2" type="password" autocomplete="off" value="${esc(S.pw2)}"><div id="pwmsg"></div><div class="acts"><button class="btn" data-step="3">Continue to printing</button></div>`;
+				if (S.step === 3) {
+					const pb = [];
+					if (!stored())
+						pb.push(['Nothing is locked in the code yet. Write at least one topic.', 0]);
+					if (!S.pw || S.pw !== S.pw2)
+						pb.push([
+							S.pw ? 'The two passwords are not the same.' : 'There is no password yet.',
+							2
+						]);
+					const big = order()
+						.filter((t) => has(t) && !S.plain[t.id])
+						.sort((a, b) => bytes(block(b)) - bytes(block(a)))
+						.slice(0, 3);
+					if (over() > 0)
+						pb.push([
+							`Your notes are about ${over()} characters too long for one code. The longest topics are ${big.map((t) => t.name).join(', ')}. Shorten them, leave out what is in the password manager anyway, or print topics without secrets readable on the paper.`,
+							0
+						]);
+					const op = TOPICS.filter((t) => t.core && !has(t) && !S.skip[t.id]);
+					h += `<h1>Print it</h1>${pb.map((p) => `<div class="bad">${p[0]} <button class="link" data-step="${p[1]}">Go there</button></div>`).join('')}${op.length ? `<div class="tip">Still open: ${op.map((t) => t.name).join(', ')}. You can print anyway.</div>` : ''}
+  ${paper(pb.length)}<div class="acts"><button class="btn" ${pb.length ? 'disabled' : ''} data-act="noop">Download PDF</button></div>
+  <h3 style="margin-top:2rem">After printing</h3><ol><li>Scan the code yourself and enter the password. Only then you know it works.</li><li>Put the paper where they will find it, and tell them it exists.</li><li>Something changed? Scan your own page, choose "Change this page" and print a new one. Destroy the old one.</li></ol>`;
+				}
+				return h;
+			}
+			function paper(block) {
+				const pl = order().filter((t) => has(t) && S.plain[t.id]);
+				return `<div class="paper"><div class="msg">${esc(S.letter)}</div>${pl.map((t) => `<h3 style="margin-top:1.2rem">${t.name}</h3><div class="msg">${esc(S.t[t.id])}</div>`).join('')}
+ <button class="qr" data-view="survivor" ${block ? 'disabled' : ''}>${block ? 'No code until the points above are solved' : 'QR code<br>(tap to see what the survivor sees)'}</button><p style="text-align:center;margin:0"><small>1. Scan the code. 2. Enter the password.<br>Written on 25 December 2026. If you find several pages, use the newest.</small></p></div>`;
+			}
+			function said(txt) {
+				return txt
+					.trim()
+					.split('\n')
+					.map((l) => {
+						const m = l.match(/^([^:]{1,30}): (\S.{0,59})$/);
+						return m && !/[.!?]$/.test(m[2]) && m[2].split(' ').length < 4
+							? `<div class="kv"><span>${esc(m[1])}</span><code>${esc(m[2])}</code><button data-copy="${esc(m[2])}">Copy</button></div>`
+							: l.trim()
+								? `<p>${esc(l)}</p>`
+								: '';
+					})
+					.join('');
+			}
+			function survivor() {
+				if (!S.unlocked)
+					return `<h1>We are sorry for your loss.</h1><p>Someone left you notes that help you with their devices and accounts. To read them you need the password they gave you.</p><label class="lab" for="spw">Password</label><input id="spw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="demo"><p style="margin-top:.4rem"><small>It is shown while you type, so you can check it. Capital and small letters matter.</small></p>${S.err ? `<div class="bad">${S.err}</div>` : ''}<div class="acts"><button class="btn" data-act="unlock">Open the notes</button></div><p style="margin-top:1rem"><small>(In this draft every password works, except the word "wrong".)</small></p>`;
+				const ts = order().filter((t) => has(t) && !S.plain[t.id]);
+				if (S.raw)
+					return `<h1>Everything as one text</h1><p>To print or to pass on to someone who helps you.</p><pre>${esc(stored())}</pre><button class="btn alt" data-act="raw">Back to the steps</button>`;
+				if (!ts.length) return '<h1>There are no notes here.</h1>';
+				const n = ts.filter((t) => S.done[t.id]).length;
+				return `<h1>This is what they left you.</h1><p>Take your time. Nothing here has to be done today. The notes are in an order that works well, one after the other.</p>
+ <div class="tip"><b>For now, please do not:</b><ul style="margin:.3rem 0 0"><li>cancel the phone contract. Login codes may be sent to that number.</li><li>reset or give away the phone or computer.</li><li>guess a PIN. Too many wrong tries can lock or erase a device.</li></ul></div>
+ <p><b>${n} of ${ts.length}</b> done.</p>${ts
+		.map((t, i) => {
+			const o = S.sopen === t.id;
+			return `<div class="topic"><button data-sopen="${t.id}" aria-expanded="${o}"><span>${i + 1}. <b>${t.name}</b></span>${S.done[t.id] ? '<span class="st ok">Done ✓</span>' : ''}</button>${o ? `<div class="in">${t.help ? `<div class="help">${t.help}</div>` : ''}<div class="lab">Their words</div><div class="said">${said(S.t[t.id])}</div><div class="acts"><button class="btn" data-act="sdone">Done, next one</button></div></div>` : ''}</div>`;
+		})
+		.join('')}
+ <div class="acts"><button class="btn alt" data-act="raw">Show everything as one text</button><button class="link" data-act="edit">This is my own page: change this page</button></div>`;
+			}
+			function pwmsg() {
+				const e = $('#pwmsg');
+				if (e)
+					e.innerHTML =
+						S.pw2 && S.pw !== S.pw2
+							? '<div class="bad">The two passwords are not the same.</div>'
+							: '';
+			}
+			function render(top) {
+				$('#app').innerHTML = S.view === 'write' ? write() : survivor();
+				document
+					.querySelectorAll('.mock [data-view]')
+					.forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === S.view));
+				meter();
+				pwmsg();
+				if (top) scrollTo(0, 0);
+			}
+			function show(sel) {
+				const e = $(sel);
+				if (e) e.scrollIntoView({ block: 'nearest' });
+			}
+			document.addEventListener('input', (e) => {
+				const i = e.target.id,
+					v = e.target.value;
+				if (i === 'ta') {
+					S.t[S.open] = v;
+					delete S.skip[S.open];
+					$('[data-act=skip]').hidden = !!v.trim();
+				}
+				if (i === 'letter') S.letter = v;
+				if (i === 'pw') S.pw = v;
+				if (i === 'pw2') S.pw2 = v;
+				if (i === 'plain') {
+					S.plain[S.open] = e.target.checked;
+				}
+				if (i === 'limit') return render();
+				meter();
+				pwmsg();
+			});
+			document.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter' && e.target.id === 'spw') $('[data-act=unlock]').click();
+			});
+			document.addEventListener('click', (e) => {
+				const b = e.target.closest('button');
+				if (!b) return;
+				const d = b.dataset;
+				if (d.view) {
+					S.view = d.view;
+					S.unlocked = false;
+					S.err = '';
+					S.raw = false;
+					return render(1);
+				}
+				if (d.step) {
+					S.step = +d.step;
+					return render(1);
+				}
+				if (d.open) {
+					S.open = S.open === d.open ? null : d.open;
+					render();
+					return show(`[data-open=${d.open}]`);
+				}
+				if (d.sopen) {
+					S.sopen = S.sopen === d.sopen ? null : d.sopen;
+					render();
+					return show(`[data-sopen=${d.sopen}]`);
+				}
+				if (d.chip) {
+					const c = TOPICS.find((t) => t.id === S.open).chips[d.chip],
+						x = (S.t[S.open] || '').trimEnd();
+					S.t[S.open] = x + (x ? '\n' : '') + c[1];
+					delete S.skip[S.open];
+					render();
+					const a = $('#ta');
+					a.focus();
+					return;
+				}
+				if (d.lchip) {
+					S.letter = S.letter.trimEnd() + LCHIPS[d.lchip][1];
+					render();
+					return $('#letter').focus();
+				}
+				if (d.copy) {
+					navigator.clipboard?.writeText(d.copy).catch(() => {});
+					b.textContent = 'Copied';
+					return;
+				}
+				const go = (list, cur) => {
+					const i = list.findIndex((t) => t.id === cur);
+					return list[i + 1]?.id || null;
+				};
+				const seq = [...TOPICS.filter((t) => t.core), ...TOPICS.filter((t) => !t.core)];
+				switch (d.act) {
+					case 'example':
+						S = { ...fresh(true), view: S.view };
+						return render(1);
+					case 'empty':
+						S = fresh(false);
+						return render(1);
+					case 'skip':
+						S.t[S.open] = '';
+						S.skip[S.open] = 1;
+					case 'next':
+						S.open = go(seq, S.open);
+						if (!S.open) {
+							S.step = 1;
+							return render(1);
+						}
+						render();
+						return show(`[data-open=${S.open}]`);
+					case 'unlock': {
+						const v = $('#spw').value.trim();
+						if (!v || v === 'wrong') {
+							S.err = v
+								? 'This password does not fit. Check capital and small letters, or try it without spaces.'
+								: 'Please enter the password.';
+							return render();
+						}
+						S.unlocked = true;
+						S.err = '';
+						S.done = {};
+						S.sopen = order().find((t) => has(t) && !S.plain[t.id])?.id;
+						return render(1);
+					}
+					case 'sdone': {
+						const l = order().filter((t) => has(t) && !S.plain[t.id]);
+						S.done[S.sopen] = 1;
+						S.sopen = go(l, S.sopen);
+						render();
+						return S.sopen && show(`[data-sopen=${S.sopen}]`);
+					}
+					case 'raw':
+						S.raw = !S.raw;
+						return render(1);
+					case 'edit':
+						S.view = 'write';
+						S.step = 0;
+						S.open = null;
+						return render(1);
+					case 'noop':
+						b.textContent = '(No PDF in this draft)';
+				}
+			});
+			render();
+		</script>
+	</body>
+</html>
