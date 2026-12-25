@@ -5,8 +5,8 @@
 ## Decisions
 
 - D20 (2026-12-25, JLK): free text per topic with prompts, no fixed fields.
-- D21 (open): topics without secrets may be printed readable on the paper.
-- D22 (open): fix the two flaws of the live app before the rebuild.
+- D21 (2026-12-25, JLK): topics without secrets may be printed readable on the paper. The author ticks this per topic; it is off by default.
+- D22 (2026-12-25, JLK): the two flaws of the live app (outdated code when the text is too long, repeated password never compared) are fixed now, separately from this draft.
 
 ## Idea: guided free text
 
