@@ -1,12 +1,16 @@
-# UX draft 2: structure and guidance
+# UX draft 3: structure, guidance and design
 
-`index.html` is a clickable, self-contained mock. Open it in a browser. It shows structure, not visual design; all data is made up and nothing is encrypted. No app code uses it.
+`index.html` is a clickable, self-contained mock. Open it in a browser. It joins the structure of draft 2 with the design JLK chose (`design/proposals/4-black-cross.html` on branch `claude/design-proposals-1305b9`). All data is made up and nothing is encrypted. No app code uses it. The QR code is only a picture: it opens the live app with other sample text, and a full code would be denser.
+
+The font Commissioner is embedded under the SIL Open Font License (`commissioner.LICENSE`).
 
 ## Decisions
 
 - D20 (2026-12-25, JLK): free text per topic with prompts, no fixed fields.
 - D21 (2026-12-25, JLK): topics without secrets may be printed readable on the paper. The author ticks this per topic; it is off by default.
 - D22 (2026-12-25, JLK): the two flaws of the live app (outdated code when the text is too long, repeated password never compared) are fixed now, separately from this draft.
+- D23 (2026-12-26, JLK): structure and design are joined in one draft.
+- D24 (open): German version of the app next to the English one.
 
 ## Idea: guided free text
 
@@ -19,6 +23,8 @@
 Why not pure key-value: "Password manager: xyz" does not say which manager, how to reach it, or that a secret key is needed. Why not one empty field: it does not remind anyone of anything, and the survivor gets no order.
 
 ## Flow
+
+All four steps of the writer are on one scrolling page, as in the chosen design and in the app today.
 
 Writer: topics → letter on the paper → password (both entries compared) → print (blocked while the text is too long). After printing: test it, tell people, replace it when something changes. "This is my own page: change this page" reopens the notes, so an update does not start from zero.
 
@@ -69,3 +75,5 @@ Measured with the app's own `encodeMessage` and `qrcode`, live URL included. Tex
 The filled-in example of draft 2 has 2383 bytes in English with the funeral printed on the paper; German was not measured and will be longer. It does not fit today. The mock can switch between today's limit (815), roughly one full code (2700) and several codes (5000). The last two are converted from word counts in the storage thread's report (branch `claude/storage-report-a780a0`) and are rough.
 
 Compressing the text before encryption (deflate) brought the draft 1 example to 933 bytes in English and 1076 in German.
+
+On the paper, the letter and the readable topics share the space above the code. The text gets smaller when there is more of it, and then the readable topics move to a second page. If the letter still does not fit, the download is blocked with a message.
