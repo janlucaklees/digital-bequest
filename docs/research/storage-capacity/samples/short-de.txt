@@ -1,0 +1,5 @@
+Passwortmanager (1Password): anna.berger@example.com
+Master-Passwort: kupfer-Laterne-91-wiese
+Secret Key: A3-7KQ2MX-9TRWDP-4HZLC-V8NBF-2YJGS-6PXEA
+Handy-PIN: 482913
+Laptop-Passwort: Quelle!Hafen77
