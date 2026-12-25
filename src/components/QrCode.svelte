@@ -1,12 +1,12 @@
 <script lang="ts">
-	import QRCode from 'qrcode';
+	import { drawQrCode } from '../lib/qr-code';
 
-	let { data }: { data: string } = $props();
+	let { data, drawn = $bindable(false) }: { data: string; drawn?: boolean } = $props();
 
 	let canvas = $state<HTMLCanvasElement | undefined>(undefined);
 
 	$effect(() => {
-		if (canvas) void QRCode.toCanvas(canvas, data, { errorCorrectionLevel: 'H' });
+		if (canvas) drawn = drawQrCode(canvas, data);
 	});
 </script>
 
