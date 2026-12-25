@@ -1,4 +1,4 @@
-# UX draft 3: structure, guidance and design
+# UX draft 4: structure, guidance and design in three languages
 
 `index.html` is a clickable, self-contained mock. Open it in a browser. It joins the structure of draft 2 with the design JLK chose (`design/proposals/4-black-cross.html` on branch `claude/design-proposals-1305b9`). All data is made up and nothing is encrypted. No app code uses it. The QR code is only a picture: it opens the live app with other sample text, and a full code would be denser.
 
@@ -10,7 +10,8 @@ The font Commissioner is embedded under the SIL Open Font License (`commissioner
 - D21 (2026-12-25, JLK): topics without secrets may be printed readable on the paper. The author ticks this per topic; it is off by default.
 - D22 (2026-12-25, JLK): the two flaws of the live app (outdated code when the text is too long, repeated password never compared) are fixed now, separately from this draft.
 - D23 (2026-12-26, JLK): structure and design are joined in one draft.
-- D24 (open): German version of the app next to the English one.
+- D24 (2026-12-26, JLK): the app is translated into German, English and Japanese; others can add more languages. It uses Paraglide, and the app moves to Solid 2.
+- D2 (2026-12-26, JLK): the survivor's page does not show the slogan.
 
 ## Idea: guided free text
 
@@ -36,6 +37,24 @@ Survivor: password → three things not to do yet → three parts, one topic ope
 
 Wishes come before the devices, so that "do not read my diaries" is seen before anyone looks. The order is our proposal.
 
+## Languages
+
+- The switch is at the top of the writer's and the survivor's page. The mock starts in the browser's language, or in English.
+- Switching keeps everything the author typed. Only the untouched example and the untouched standard letter change with it.
+- German addresses the author with "du" and the survivor with "Sie".
+- Topic names appear on both sides and on the paper, so they never say "your".
+- Japanese is a localisation, not a word-for-word translation: seal and bank book, family temple, mutual aid insurance, Japanese deadlines. The German and Japanese deadlines name their country. No native speaker has read the Japanese yet.
+- The embedded font has no Japanese characters; the mock uses the reader's system font for them.
+- Paraglide with Solid 2 was tried in a throwaway build (`@inlang/paraglide-js` 3.5.1, `solid-js` 2.0.6, `@solidjs/vite-plugin` 3.0.1): build and type check pass, and the language changes without a reload while typed text stays. For that, the locale lives in a Solid signal passed to `overwriteGetLocale`, and `setLocale` is called with `reload: false`.
+
+Sources for the Japanese texts:
+
+- Report of a death within 7 days: https://www.moj.go.jp/ONLINE/FAMILYREGISTER/5-4.html
+- Renouncing an inheritance within 3 months: https://www.courts.go.jp/saiban/syurui/syurui_kazi/kazi_06_13/
+- Wills and the family court: https://www.courts.go.jp/saiban/syurui/syurui_kazi/kazi_06_17/index.html
+- Pension notice within 10 or 14 days: https://www.nenkin.go.jp/section/faq/jukyu/jukyushatodoke/kyotsu/shibo/20140421.html
+- Life insurance inquiry: https://www.seiho.or.jp/contact/inquiry/
+
 ## Catalogue and sources
 
 Draft 2 follows a comparison of 18 checklists for the bereaved: [research entry](../../docs/research/after-a-death-what-relatives-need/FINDINGS.md). It changed:
@@ -44,7 +63,7 @@ Draft 2 follows a comparison of 18 checklists for the bereaved: [research entry]
 - Banks and insurers need one sentence. Relatives mostly lack the name; with it they can ask for the rest.
 - Funeral wishes are needed in the first days, so the app suggests printing them readable.
 - "Nothing here has to be done today" is gone. It was wrong: some accident insurance contracts ask for a report within 48 hours.
-- Deadlines in the texts are German law and say so. Other countries need their own.
+- Deadlines in the English and German texts are German law. Other countries need their own.
 
 Device topics come from the sources below. Our own additions: SIM PIN after a restart, something needed to start the computer, home Wi-Fi, "do not guess PINs", accident cover through a bank card, club or employer.
 
@@ -72,7 +91,7 @@ Measured with the app's own `encodeMessage` and `qrcode`, live URL included. Tex
 | M                | 1551                        |
 | L                | 1967                        |
 
-The filled-in example of draft 2 has 2383 bytes in English with the funeral printed on the paper; German was not measured and will be longer. It does not fit today. The mock can switch between today's limit (815), roughly one full code (2700) and several codes (5000). The last two are converted from word counts in the storage thread's report (branch `claude/storage-report-a780a0`) and are rough.
+The filled-in example has 2388 bytes in English and 2689 in German with the funeral printed on the paper. Japanese has about 3100, because each character takes three bytes; its example also prints insurance, contracts and work on the paper and then has 2654. None of them fits today. The mock can switch between today's limit (815), roughly one full code (2700) and several codes (5000). The last two are converted from word counts in the storage thread's report (branch `claude/storage-report-a780a0`) and are rough.
 
 Compressing the text before encryption (deflate) brought the draft 1 example to 933 bytes in English and 1076 in German.
 

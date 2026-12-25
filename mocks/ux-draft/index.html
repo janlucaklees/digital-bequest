@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
-		<title>Digital Bequest: draft 3, structure and design</title>
+		<title>Digital Bequest: draft 4, three languages</title>
 		<style>
 			/* Look taken from design/proposals/src/4-black-cross.css (branch claude/design-proposals-1305b9). */
 			*,
@@ -15,12 +15,56 @@
 			body {
 				margin: 0;
 			}
+			:root {
+				--ff:
+					Commissioner, 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo,
+					sans-serif;
+			}
+			:lang(ja) :is(h2, h3, p, li, b, .lab) {
+				word-break: auto-phrase;
+				line-break: strict;
+			}
+			:lang(ja) h2 {
+				font-size: clamp(1.8rem, 3.8vw, 3rem);
+				line-height: 1.3;
+			}
+			.langs {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0 18px;
+				font-size: 1rem;
+			}
+			.langs button {
+				border: 0;
+				background: none;
+				padding: 0;
+				min-height: 44px;
+			}
+			.langs button:hover {
+				text-decoration: underline;
+				text-underline-offset: 4px;
+			}
+			.langs [aria-current] {
+				font-weight: 600;
+				text-decoration: underline;
+				text-decoration-thickness: 2px;
+				text-underline-offset: 6px;
+			}
+			.cross .langs {
+				position: absolute;
+				top: 14px;
+				left: calc(50% + var(--slit) / 2 + clamp(12px, 3vw, 48px));
+				right: 12px;
+				z-index: 1;
+			}
+			.small .langs {
+				justify-content: center;
+				margin-bottom: 26px;
+			}
 			body {
 				background: #fff;
 				color: #000;
-				font:
-					400 1.15rem/1.55 Commissioner,
-					sans-serif;
+				font: 400 1.15rem/1.55 var(--ff);
 				font-variation-settings: 'FLAR' 60;
 			}
 			h1,
@@ -296,7 +340,9 @@
 			}
 			.tick b,
 			.note b,
-			.alarm b {
+			.alarm b,
+			.count b,
+			.meter b {
 				font-weight: 600;
 			}
 			.btn {
@@ -394,9 +440,6 @@
 				font-weight: 300;
 				text-transform: uppercase;
 				letter-spacing: 0.04em;
-			}
-			.small p {
-				font-size: 1.05rem;
 			}
 			.survivor .step {
 				border: 0;
@@ -594,7 +637,7 @@
 	<body>
 		<div class="mock">
 			<div>
-				<b>Draft 3: structure and design together. All data is made up, nothing is encrypted.</b>
+				<b>Draft 4: German, English, Japanese. All data is made up, nothing is encrypted.</b>
 			</div>
 			<div style="margin-top: 6px">
 				<button data-view="write">The person writing</button
@@ -641,339 +684,1178 @@
 				/></svg
 		></template>
 		<script>
-			const SAMPLE = {
-				phone:
-					'Black Pixel 8, usually in my jacket.\nPIN: 482915\nSIM PIN (after a restart): 7731\nThe fingerprint will not work for you, the PIN always does.',
-				computer:
-					'Grey ThinkPad on my desk.\nIt only starts with the small blue USB stick plugged in. The stick is on my key ring. Plug it in first, then press the power button.\nDisk password: lamp-river-anchor-42\nLogin password: Tulip!Garden7\nOnce it is running you can pull the stick out.',
-				manager:
-					'I use 1Password. Every other password is in there.\nEasiest way: open it on my phone, it is already set up there.\nPassword: seven-quiet-otters-paint\nOn a new device you also need these:\nAddress: my.1password.com\nEmail: robin@example.org\nSecret key: A3-EXAMPL-E4K7QD-9XW2M-TR6HB-PZ3VN-C8JYF',
-				email:
-					'robin@example.org is the one that matters, password resets for everything else go there. Its password is in 1Password.',
-				codes:
-					'The codes come from the app Aegis on my phone. App password: maple-stone-9\nBackup codes are printed out in the red folder.',
-				money:
-					'Current account at Sparkasse, savings and shares at ING. Kim has power of attorney for both. PayPal is linked to Sparkasse.',
-				insurance:
-					'Life insurance: Allianz. Accident insurance: through my employer. Health insurance: TK. Everything else at HUK.',
-				papers:
-					'Will, certificates and contracts are in the red folder, bottom shelf in the study.',
-				funeral:
-					'Cremation, no big ceremony. Nothing is arranged yet. Organ donation: yes, the card is in my wallet.',
-				debts: 'Loan for the kitchen at ING until 2028. I lent Jonas 800 euros.',
-				contracts:
-					'Cancel: Netflix, Spotify, gym (FitPoint).\nKeep until the very end: my phone contract and the domain berger.example, my email runs on it.\nPaid once a year: allotment garden.',
-				work: 'I work at Example Ltd. There is also a small company pension from my old job at Muster GmbH.',
-				home: 'The cat needs food twice a day, Kim would take her.\nA spare key is with the neighbours on the first floor.',
-				people:
-					'Jonas knows my computers and will help you: 0151 5550123\nPlease also tell Mara from the choir, you do not know her.',
-				photos:
-					'All family photos are on the black drive in the desk drawer (no password) and in Google Photos. Please copy them before you close the Google account.',
-				wishes:
-					'Please delete my Instagram. Do not read my old diaries on the laptop, just delete the folder. Throw away whatever you do not need, I will not mind.'
-			};
+			// Three languages. topics: [name, question, [[button, text it adds]...], easily forgotten, help for the survivor]
 			const L = (...labels) => labels.map((l) => l + ': ').join('\n');
-			// g: section for the writer. plain: usually no secret, so it may go on the paper. soon: needed in the first days.
-			// chips: [button label, text it adds]. help: shown to the survivor, never stored in the code.
-			const TOPICS = [
-				{
-					id: 'phone',
-					g: 'keys',
-					name: 'Phone',
-					ask: 'How do they get into your phone?',
-					chips: [
-						['Which phone, where is it', 'My phone is '],
-						['PIN or password', L('PIN')],
-						['SIM PIN', L('SIM PIN (after a restart)')],
-						['Second phone or tablet', L('Tablet PIN')]
+			const TEXTS = {
+				en: {
+					slogan: "Don't leave your loved ones hanging.",
+					s1: 'What would they need without you?',
+					s1p: 'Go through the topics one by one. Write as you would explain it to them at the kitchen table. This part is locked with your password.',
+					looked: (n, m) => `<b>${n} of ${m}</b> topics looked at.`,
+					written: 'Written',
+					notNeeded: 'Not needed',
+					open: 'Open',
+					worth: 'Worth mentioning. Tap to add it to your text:',
+					own: 'In your own words',
+					forgotten: 'Easily forgotten:',
+					plain:
+						'<b>Not secret, print it readable on the paper.</b> Saves space in the code. Anyone who finds the paper can read it.',
+					soon: '<b>A good idea here:</b> they need this in the first days, maybe before anyone opens the code.',
+					next: 'Next topic',
+					last: 'Done, on to your letter',
+					skip: 'I do not need this',
+					space: (p, n) => `Space: <b>${p}% used</b>, about ${n} characters left.`,
+					tooMuch: (n) => `<b>Too much for the code.</b> About ${n} characters have to go.`,
+					s2: 'Your letter on the paper',
+					s2p: 'This is printed readable next to the code. No passwords here: anyone who finds the paper can read it.',
+					letter: 'Your letter',
+					s3: 'The password they will need',
+					s3p: 'Without it nobody can read your notes, and nobody can recover it. Tell it to the people you trust, and do not keep it with the paper.',
+					pw: 'Password',
+					pw2: 'Repeat the password',
+					s4: 'Your page',
+					download: 'Download PDF',
+					noPdf: '(No PDF in this draft)',
+					after: 'After printing',
+					afterList: [
+						'Scan the code yourself and enter the password. Only then you know it works.',
+						'Put the paper where they will find it, and tell them it exists.',
+						'Something changed? Scan your own page, choose "Change this page" and print a new one. Destroy the old one.'
 					],
-					forget:
-						'After a restart many phones also ask for the SIM PIN. Your fingerprint and face will not work for them.',
-					help: 'Start with the phone. Many login codes arrive on this phone. Keep it charged and keep the phone contract running until everything else is done.'
-				},
-				{
-					id: 'computer',
-					g: 'keys',
-					name: 'Computer',
-					ask: 'How do they start your computer and log in?',
-					chips: [
-						['Which computer, where is it', 'My computer is '],
-						['Something needed to start it', 'It only starts when '],
-						['Disk password', L('Disk password')],
-						['Login password', L('Login password')],
-						['Second computer', 'The other computer: ']
+					foot: 'Created with DIGITAL BEQUEST. Visit https://janlucaklees.github.io/digital-bequest/ to generate your own digital bequest.',
+					scan: '1. Scan the code with a phone camera. 2. Enter the password.<br>Written on 26 December 2026. If you find several pages, use the newest.',
+					scanLabel: 'Open what the survivor sees',
+					noCode: 'No code until the points above are solved.',
+					second: 'More to read on the second page.',
+					pbEmpty: 'Nothing is locked in the code yet. Write at least one topic.',
+					pbDiffer: 'The two passwords are not the same.',
+					pbNoPw: 'There is no password yet.',
+					pbLong: (n, l) =>
+						`Your notes are about ${n} characters too long for the code. The longest topics are ${l}. Shorten them, leave out what is in the password manager anyway, or print topics without secrets readable on the paper.`,
+					pbPaper:
+						'The readable text does not fit on the paper. Shorten your letter or print fewer topics readable.',
+					go: 'Go there',
+					still: (l) => `Still open: ${l}. You can print anyway.`,
+					lock: 'These notes were left for you.',
+					lockP:
+						'Someone who has died wrote down what you need to know: about devices and accounts, and about everything that has to be settled. To read it, you need the password they gave you.',
+					lockHint:
+						'It is shown while you type, so you can check it. Capital and small letters matter.',
+					openNotes: 'Open the notes',
+					wrong: 'This password does not fit. Check capital and small letters.',
+					empty: 'Please enter the password.',
+					left: 'This is what they left you.',
+					leftP:
+						'Only the first part matters in the first days. The rest can wait until you are ready.',
+					dont: 'For now, please do not:',
+					dontList: [
+						'cancel the phone contract. Login codes may be sent to that number.',
+						'reset or give away the phone or computer.',
+						'guess a PIN. Too many wrong tries can lock or erase a device.'
 					],
-					forget:
-						'Walk through it in your head from pressing the power button. Is there a USB stick, a key or an extra password you no longer think about?',
-					help: 'Read the whole note before you switch the computer on.'
-				},
-				{
-					id: 'manager',
-					g: 'keys',
-					name: 'Password manager',
-					ask: 'Where are all your other passwords?',
-					chips: [
-						['1Password', 'I use 1Password.\n' + L('Address', 'Email', 'Secret key', 'Password')],
+					words: 'Their words',
+					doneNext: 'Done, next one',
+					done: 'Done',
+					progress: (n, m) => `${n} of ${m} done.`,
+					copy: 'Copy',
+					copied: 'Copied',
+					raw: 'Show everything as one text',
+					rawH: 'Everything as one text',
+					rawP: 'To print or to pass on to someone who helps you.',
+					back: 'Back to the steps',
+					none: 'There are no notes here.',
+					change: 'This is my own page: change this page',
+					join: ', ',
+					groups: [
+						['The keys to everything else', 'If you only have ten minutes, do these five.'],
 						[
-							'Bitwarden',
-							'I use Bitwarden.\n' +
-								L('Email', 'Master password', 'Where the login code comes from')
+							'What they will have to look for',
+							'One sentence each is enough. The name of the bank or insurer helps more than any number.'
 						],
-						['KeePass', 'I use KeePass.\n' + L('Where the file is', 'Password', 'Key file')],
+						['What only you know', 'Nobody can look these things up.']
+					],
+					phases: [
+						['In the first days', 'Everything below this part can wait.'],
 						[
-							'Apple or Google',
-							'My passwords are saved in my Apple / Google account.\n' + L('Account', 'Password')
+							'When you are ready: devices and accounts',
+							'One after the other. Each one helps with the next.'
 						],
-						['Another one', 'I use ___.\n' + L('Where to log in', 'Email', 'Password')],
-						['A notebook', 'My passwords are in a notebook. It is ']
+						['In the following weeks', 'Take your time, and get help.']
 					],
-					forget:
-						'A password alone is often not enough on a new device. 1Password also needs the secret key. Everything stored in the manager does not have to be written down here again.',
-					help: 'This opens all other accounts. Look here first whenever you need a password.'
+					defaultLetter:
+						'In the event of my death, scan this code with a phone camera. It opens what you need for my devices and accounts.',
+					who: '\n\nThe password for this page: ask Jonas or Kim, each of them knows it.',
+					letterChips: [
+						['Who knows the password', '\n\nThe password for this page: ask '],
+						[
+							'Keep my phone',
+							'\n\nPlease keep my phone charged and do not cancel its contract yet.'
+						],
+						['Something personal', '\n\n']
+					],
+					topics: {
+						phone: [
+							'Phone',
+							'How do they get into your phone?',
+							[
+								['Which phone, where is it', 'My phone is '],
+								['PIN or password', 'PIN: '],
+								['SIM PIN', 'SIM PIN (after a restart): '],
+								['Second phone or tablet', 'Tablet PIN: ']
+							],
+							'After a restart many phones also ask for the SIM PIN. Your fingerprint and face will not work for them.',
+							'Start with the phone. Many login codes arrive on this phone. Keep it charged and keep the phone contract running until everything else is done.'
+						],
+						computer: [
+							'Computer',
+							'How do they start your computer and log in?',
+							[
+								['Which computer, where is it', 'My computer is '],
+								['Something needed to start it', 'It only starts when '],
+								['Disk password', 'Disk password: '],
+								['Login password', 'Login password: '],
+								['Second computer', 'The other computer: ']
+							],
+							'Walk through it in your head from pressing the power button. Is there a USB stick, a key or an extra password you no longer think about?',
+							'Read the whole note before you switch the computer on.'
+						],
+						manager: [
+							'Password manager',
+							'Where are all your other passwords?',
+							[
+								['1Password', 'I use 1Password.\nAddress: \nEmail: \nSecret key: \nPassword: '],
+								[
+									'Bitwarden',
+									'I use Bitwarden.\nEmail: \nMaster password: \nWhere the login code comes from: '
+								],
+								['KeePass', 'I use KeePass.\nWhere the file is: \nPassword: \nKey file: '],
+								[
+									'Apple or Google',
+									'My passwords are saved in my Apple / Google account.\nAccount: \nPassword: '
+								],
+								['Another one', 'I use ___.\nWhere to log in: \nEmail: \nPassword: '],
+								['A notebook', 'My passwords are in a notebook. It is ']
+							],
+							'A password alone is often not enough on a new device. 1Password also needs the secret key. Everything stored in the manager does not have to be written down here again.',
+							'This opens all other accounts. Look here first whenever you need a password.'
+						],
+						email: [
+							'Email',
+							'Which email address do your other accounts depend on?',
+							[
+								['Most important address', 'Main address: '],
+								['Password', 'Email password: '],
+								['Password is in the manager', 'The password is in the password manager.']
+							],
+							'Whoever can read this inbox can reset almost every other password.',
+							'Do not close this mailbox yet. Password resets for other accounts are sent here.'
+						],
+						codes: [
+							'Login codes',
+							'Does anything ask you for a code besides the password?',
+							[
+								['Codes come by SMS', 'The codes come by SMS to my phone.'],
+								['Codes come from an app', 'App for the codes: \nApp password: '],
+								['Security key', 'I use a security key. It is '],
+								['Backup codes', 'Backup codes are ']
+							],
+							'Without these codes the right password is still not enough.',
+							'If a website asks for a code after the password, this is where it comes from.'
+						],
+						money: [
+							'Banks and money',
+							'Which banks do you have accounts with?',
+							[
+								['Banks', 'Accounts at '],
+								['Shares and savings', 'Shares and savings at '],
+								['Who has power of attorney', 'Power of attorney for the accounts: '],
+								['Safe deposit box', 'Safe deposit box at '],
+								['PayPal and similar', 'PayPal is linked to '],
+								['Crypto: where the recovery words are', 'The recovery words are ']
+							],
+							'The small online account nobody knows about. The name of the bank is enough, no numbers, no login. Give someone you trust a power of attorney at the bank that stays valid after death. A note cannot replace it.',
+							'Contact these banks directly. Do not make transfers with the login of the person who died.'
+						],
+						insurance: [
+							'Insurance',
+							'Which insurers have to pay or be told?',
+							[
+								['Life insurance', 'Life insurance: '],
+								['Accident insurance', 'Accident insurance: '],
+								['Funeral cost insurance', 'Funeral cost insurance: '],
+								['Health insurance', 'Health insurance: '],
+								['Home, liability, car', 'Home, liability and car: '],
+								['Someone who looks after it', 'My insurance broker is ']
+							],
+							'Accident insurance through a bank card, a club or your employer. There is no register your family can search, so the name of the insurer is what counts.',
+							'Tell life and accident insurers early. After a fatal accident, some contracts in Germany ask for a report within 48 hours.'
+						],
+						papers: [
+							'Will and papers',
+							'Where are your will and your important papers?',
+							[
+								['Will', 'My will is '],
+								['No will', 'There is no will.'],
+								['Birth and marriage certificates', 'Birth and marriage certificates are '],
+								['Vehicle and house papers', 'The papers for car and house are '],
+								['Powers of attorney', 'Powers of attorney are ']
+							],
+							'A will that only lies at home is in no register. Nobody finds it unless you say where it is. This page is not a will.',
+							'The undertaker needs identity card, birth and marriage certificates. If you find a will, it has to go to the probate court.'
+						],
+						funeral: [
+							'Funeral',
+							'What do you want for your funeral?',
+							[
+								['Burial or cremation', 'I would like '],
+								['Already paid or arranged', 'The funeral is arranged with '],
+								['Existing grave', 'There is a grave at '],
+								['Organ donation', 'Organ donation: '],
+								['Music, words, guests', 'Please play '],
+								['You decide', 'Do it the way that is good for you.']
+							],
+							'A funeral contract that is already paid. And if you do not mind either way, say so: it takes a weight off them.',
+							'This is decided in the first days.'
+						],
+						debts: [
+							'Debts and money lent',
+							'Whom do you owe, and who owes you?',
+							[
+								['Loans', 'Loan at '],
+								['I vouch for someone', 'I am guarantor for '],
+								['Someone owes me', 'I lent money to '],
+								['I owe someone', 'I still owe '],
+								['No debts', 'I have no debts.']
+							],
+							'Guarantees and money lent to friends. Almost no checklist asks for it, and only you know.',
+							'Whoever accepts the estate also takes on the debts. In Germany, heirs usually have six weeks to refuse it. Get advice early if you are unsure.'
+						],
+						contracts: [
+							'Contracts and subscriptions',
+							'Which contracts would nobody notice?',
+							[
+								['Can be cancelled', 'Cancel: '],
+								['Keep until the end', 'Keep until the very end: '],
+								['Paid once a year', 'Paid once a year: '],
+								['Websites and domains', 'Domain: '],
+								['Clubs', 'Member of '],
+								['Things others in the house use', 'The family also uses ']
+							],
+							'What only exists online or is paid once a year. If your email runs on your own domain, it stops when the domain does.',
+							'Most contracts go on until someone cancels them. Cancel the phone contract and anything the email depends on last.'
+						],
+						work: [
+							'Work and pension',
+							'Who pays you, and who has to know?',
+							[
+								['Employer', 'I work at '],
+								['Pension', 'Pension from '],
+								['Company pension', 'Company pension from '],
+								['Clients', 'Clients to tell: '],
+								['Tax adviser', 'My tax adviser is ']
+							],
+							'A company pension from a job you left long ago.',
+							'Tell the employer and every pension office. In Germany, a widow or widower can ask for an advance on the pension within one month.'
+						],
+						home: [
+							'Home, pets, people who need care',
+							'Who or what needs care at once?',
+							[
+								['Pets', 'The pets need '],
+								['Children or relatives', 'Please look after '],
+								['Who has a spare key', 'A spare key is with '],
+								['Alarm', 'Alarm code: '],
+								['Heating, plants', 'In the house, please '],
+								['Wi-Fi', 'Wi-Fi password: ']
+							],
+							'Who has a spare key to your home.',
+							'Look after living things first, then lock up.'
+						],
+						people: [
+							'People',
+							'Who should hear it, and who can help them?',
+							[
+								['Someone who knows computers', 'For computer questions ask '],
+								['Someone who knows money matters', 'For money questions ask '],
+								['Old friends', 'Please also tell '],
+								['Clubs and online groups', 'Please write a line to ']
+							],
+							'Friends your family has never met.',
+							'You do not have to do this alone. Ask for help early.'
+						],
+						photos: [
+							'Photos and files',
+							'Where are the photos and documents they will want to keep?',
+							[
+								['Hard drive or USB stick', 'The photos are on '],
+								['Online storage', 'They are also in '],
+								['Backup password', 'Backup password: '],
+								['Home server', 'The home server is ']
+							],
+							'Online photos can disappear when an account is closed or no longer paid for.',
+							'Make a copy of what you want to keep before any account is closed.'
+						],
+						wishes: [
+							'Personal wishes',
+							'What should happen to your things, and what do you want to tell them?',
+							[
+								['Social media', 'Please delete / keep my '],
+								['Please do not read', 'Please do not read '],
+								['What to keep, what to sell', 'Please keep '],
+								['Who gets what is dear to me', 'I would like you to have '],
+								['A few personal words', '']
+							],
+							'What they are allowed to throw away without a bad conscience. Anything with legal weight belongs in your will.',
+							'Read this before you look through devices and accounts.'
+						],
+						other: [
+							'Anything else',
+							'What would they never find out on their own?',
+							[
+								['What a key is for', 'The key with '],
+								['Hiding places', 'There is something in '],
+								['Things of value', 'Worth something: '],
+								['Things I do for others', 'Someone has to take over ']
+							],
+							'Go through a normal week: what do you open, unlock or switch on?',
+							''
+						]
+					},
+					sample: {
+						phone:
+							'Black Pixel 8, usually in my jacket.\nPIN: 482915\nSIM PIN (after a restart): 7731\nThe fingerprint will not work for you, the PIN always does.',
+						computer:
+							'Grey ThinkPad on my desk.\nIt only starts with the small blue USB stick plugged in. The stick is on my key ring. Plug it in first, then press the power button.\nDisk password: lamp-river-anchor-42\nLogin password: Tulip!Garden7\nOnce it is running you can pull the stick out.',
+						manager:
+							'I use 1Password. Every other password is in there.\nEasiest way: open it on my phone, it is already set up there.\nPassword: seven-quiet-otters-paint\nOn a new device you also need these:\nAddress: my.1password.com\nEmail: robin@example.org\nSecret key: A3-EXAMPL-E4K7QD-9XW2M-TR6HB-PZ3VN-C8JYF',
+						email:
+							'robin@example.org is the one that matters, password resets for everything else go there. Its password is in 1Password.',
+						codes:
+							'The codes come from the app Aegis on my phone. App password: maple-stone-9\nBackup codes are printed out in the red folder.',
+						money:
+							'Current account at Sparkasse, savings and shares at ING. Kim has power of attorney for both. PayPal is linked to Sparkasse.',
+						insurance:
+							'Life insurance: Allianz. Accident insurance: through my employer. Health insurance: TK. Everything else at HUK.',
+						papers:
+							'Will, certificates and contracts are in the red folder, bottom shelf in the study.',
+						funeral:
+							'Cremation, no big ceremony. Nothing is arranged yet. Organ donation: yes, the card is in my wallet.',
+						debts: 'Loan for the kitchen at ING until 2028. I lent Jonas 800 euros.',
+						contracts:
+							'Cancel: Netflix, Spotify, gym (FitPoint).\nKeep until the very end: my phone contract and the domain berger.example, my email runs on it.\nPaid once a year: allotment garden.',
+						work: 'I work at Example Ltd. There is also a small company pension from my old job at Muster GmbH.',
+						home: 'The cat needs food twice a day, Kim would take her.\nA spare key is with the neighbours on the first floor.',
+						people:
+							'Jonas knows my computers and will help you: 0151 5550123\nPlease also tell Mara from the choir, you do not know her.',
+						photos:
+							'All family photos are on the black drive in the desk drawer (no password) and in Google Photos. Please copy them before you close the Google account.',
+						wishes:
+							'Please delete my Instagram. Do not read my old diaries on the laptop, just delete the folder. Throw away whatever you do not need, I will not mind.'
+					}
 				},
-				{
-					id: 'email',
-					g: 'keys',
-					name: 'Email',
-					ask: 'Which email address do your other accounts depend on?',
-					chips: [
-						['Most important address', L('Main address')],
-						['Password', L('Email password')],
-						['Password is in the manager', 'The password is in the password manager.']
+				de: {
+					slogan: 'Lass deine Liebsten nicht im Regen stehen.',
+					s1: 'Was brauchen sie ohne dich?',
+					s1p: 'Geh die Themen nacheinander durch. Schreib so, wie du es ihnen am Küchentisch erklären würdest. Dieser Teil wird mit deinem Passwort verschlossen.',
+					looked: (n, m) => `<b>${n} von ${m}</b> Themen angesehen.`,
+					written: 'Geschrieben',
+					notNeeded: 'Nicht nötig',
+					open: 'Offen',
+					worth: 'Das könnte wichtig sein. Tippe darauf, um es in deinen Text zu übernehmen:',
+					own: 'In deinen Worten',
+					forgotten: 'Wird leicht vergessen:',
+					plain:
+						'<b>Nicht geheim, lesbar aufs Papier drucken.</b> Das spart Platz im Code. Jeder, der das Papier findet, kann es lesen.',
+					soon: '<b>Hier eine gute Idee:</b> Das brauchen sie in den ersten Tagen, vielleicht noch bevor jemand den Code öffnet.',
+					next: 'Nächstes Thema',
+					last: 'Fertig, weiter zu deinem Brief',
+					skip: 'Das brauche ich nicht',
+					space: (p, n) => `Platz: <b>${p} % belegt</b>, noch etwa ${n} Zeichen frei.`,
+					tooMuch: (n) => `<b>Zu viel für den Code.</b> Etwa ${n} Zeichen müssen weg.`,
+					s2: 'Dein Brief auf dem Papier',
+					s2p: 'Er wird lesbar neben den Code gedruckt. Schreib hier keine Passwörter hin: Jeder, der das Papier findet, kann ihn lesen.',
+					letter: 'Dein Brief',
+					s3: 'Das Passwort, das sie brauchen',
+					s3p: 'Ohne das Passwort kann niemand deine Notizen lesen, und niemand kann es wiederherstellen. Sag es den Menschen, denen du vertraust, und bewahre es nicht beim Papier auf.',
+					pw: 'Passwort',
+					pw2: 'Passwort wiederholen',
+					s4: 'Dein Blatt',
+					download: 'PDF herunterladen',
+					noPdf: '(Kein PDF in diesem Entwurf)',
+					after: 'Nach dem Drucken',
+					afterList: [
+						'Scanne den Code selbst und gib das Passwort ein. Erst dann weißt du, dass es funktioniert.',
+						'Leg das Papier dahin, wo sie es finden, und sag ihnen, dass es da ist.',
+						'Es hat sich etwas geändert? Scanne dein eigenes Blatt, wähle „Dieses Blatt ändern“ und druck ein neues. Vernichte das alte.'
 					],
-					forget: 'Whoever can read this inbox can reset almost every other password.',
-					help: 'Do not close this mailbox yet. Password resets for other accounts are sent here.'
+					foot: 'Erstellt mit DIGITAL BEQUEST. Dein eigenes Blatt kannst du auf https://janlucaklees.github.io/digital-bequest/ erstellen.',
+					scan: '1. Den Code mit der Handykamera scannen. 2. Das Passwort eingeben.<br>Geschrieben am 26. Dezember 2026. Bei mehreren Blättern gilt das neueste.',
+					scanLabel: 'Öffnen, was die Hinterbliebenen sehen',
+					noCode: 'Kein Code, solange die Punkte oben offen sind.',
+					second: 'Mehr dazu auf dem zweiten Blatt.',
+					pbEmpty: 'Im Code steht noch nichts. Schreib mindestens zu einem Thema etwas.',
+					pbDiffer: 'Die beiden Passwörter sind nicht gleich.',
+					pbNoPw: 'Es gibt noch kein Passwort.',
+					pbLong: (n, l) =>
+						`Deine Notizen sind etwa ${n} Zeichen zu lang für den Code. Die längsten Themen sind ${l}. Kürze sie, lass weg, was ohnehin im Passwortmanager steht, oder druck Themen ohne Geheimnisse lesbar aufs Papier.`,
+					pbPaper:
+						'Der lesbare Text passt nicht aufs Papier. Kürze deinen Brief oder druck weniger Themen lesbar.',
+					go: 'Dorthin',
+					still: (l) => `Noch offen: ${l}. Du kannst trotzdem drucken.`,
+					lock: 'Diese Notizen sind für Sie.',
+					lockP:
+						'Ein Mensch, der gestorben ist, hat für Sie aufgeschrieben, was Sie wissen müssen: über Geräte und Konten und über alles, was zu regeln ist. Zum Lesen brauchen Sie das Passwort, das Sie von diesem Menschen bekommen haben.',
+					lockHint:
+						'Es ist beim Tippen sichtbar, damit Sie es prüfen können. Groß- und Kleinschreibung zählt.',
+					openNotes: 'Notizen öffnen',
+					wrong: 'Dieses Passwort passt nicht. Prüfen Sie die Groß- und Kleinschreibung.',
+					empty: 'Bitte geben Sie das Passwort ein.',
+					left: 'Das wurde Ihnen hinterlassen.',
+					leftP:
+						'In den ersten Tagen zählt nur der erste Teil. Der Rest kann warten, bis Sie so weit sind.',
+					dont: 'Bitte vorerst nicht:',
+					dontList: [
+						'den Handyvertrag kündigen. An diese Nummer können Anmeldecodes kommen.',
+						'Handy oder Computer zurücksetzen oder weggeben.',
+						'eine PIN raten. Zu viele Fehlversuche können ein Gerät sperren oder löschen.'
+					],
+					words: 'Die hinterlassenen Worte',
+					doneNext: 'Erledigt, weiter',
+					done: 'Erledigt',
+					progress: (n, m) => `${n} von ${m} erledigt.`,
+					copy: 'Kopieren',
+					copied: 'Kopiert',
+					raw: 'Alles als einen Text zeigen',
+					rawH: 'Alles als ein Text',
+					rawP: 'Zum Drucken oder zum Weitergeben an jemanden, der Ihnen hilft.',
+					back: 'Zurück zu den Schritten',
+					none: 'Hier sind keine Notizen.',
+					change: 'Das ist mein eigenes Blatt: Dieses Blatt ändern',
+					join: ', ',
+					groups: [
+						['Die Schlüssel zu allem anderen', 'Wenn du nur zehn Minuten hast, mach diese fünf.'],
+						[
+							'Was sie sonst suchen müssen',
+							'Ein Satz pro Thema reicht. Der Name der Bank oder Versicherung hilft mehr als jede Nummer.'
+						],
+						['Was nur du weißt', 'Das kann niemand nachschlagen.']
+					],
+					phases: [
+						['In den ersten Tagen', 'Alles, was danach kommt, kann warten.'],
+						[
+							'Wenn Sie so weit sind: Geräte und Konten',
+							'Eins nach dem anderen. Jeder Schritt hilft beim nächsten.'
+						],
+						['In den Wochen danach', 'Nehmen Sie sich Zeit und lassen Sie sich helfen.']
+					],
+					defaultLetter:
+						'Wenn ich gestorben bin, scannt diesen Code mit einer Handykamera. Er öffnet, was ihr für meine Geräte und Konten braucht.',
+					who: '\n\nDas Passwort für dieses Blatt: Fragt Jonas oder Kim, beide kennen es.',
+					letterChips: [
+						['Wer das Passwort kennt', '\n\nDas Passwort für dieses Blatt: Fragt '],
+						[
+							'Mein Handy behalten',
+							'\n\nBitte haltet mein Handy geladen und kündigt den Vertrag noch nicht.'
+						],
+						['Etwas Persönliches', '\n\n']
+					],
+					topics: {
+						phone: [
+							'Handy',
+							'Wie kommen sie in dein Handy?',
+							[
+								['Welches Handy, wo liegt es', 'Mein Handy ist '],
+								['PIN oder Passwort', L('PIN')],
+								['SIM-PIN', L('SIM-PIN (nach einem Neustart)')],
+								['Zweites Handy oder Tablet', L('Tablet-PIN')]
+							],
+							'Nach einem Neustart fragen viele Handys auch nach der SIM-PIN. Dein Fingerabdruck und dein Gesicht funktionieren bei ihnen nicht.',
+							'Fangen Sie mit dem Handy an. Viele Anmeldecodes kommen dort an. Halten Sie es geladen und lassen Sie den Vertrag laufen, bis alles andere erledigt ist.'
+						],
+						computer: [
+							'Computer',
+							'Wie starten sie deinen Computer und melden sich an?',
+							[
+								['Welcher Computer, wo steht er', 'Mein Computer ist '],
+								['Etwas, das er zum Starten braucht', 'Er startet nur, wenn '],
+								['Festplatten-Passwort', L('Festplatten-Passwort')],
+								['Anmelde-Passwort', L('Anmelde-Passwort')],
+								['Zweiter Computer', 'Der andere Computer: ']
+							],
+							'Geh es im Kopf durch, ab dem Einschalten. Gibt es einen USB-Stick, einen Schlüssel oder ein weiteres Passwort, an das du gar nicht mehr denkst?',
+							'Lesen Sie die ganze Notiz, bevor Sie den Computer einschalten.'
+						],
+						manager: [
+							'Passwortmanager',
+							'Wo sind all deine anderen Passwörter?',
+							[
+								[
+									'1Password',
+									'Ich benutze 1Password.\n' + L('Adresse', 'E-Mail', 'Secret Key', 'Passwort')
+								],
+								[
+									'Bitwarden',
+									'Ich benutze Bitwarden.\n' +
+										L('E-Mail', 'Master-Passwort', 'Woher der Anmeldecode kommt')
+								],
+								[
+									'KeePass',
+									'Ich benutze KeePass.\n' + L('Wo die Datei liegt', 'Passwort', 'Schlüsseldatei')
+								],
+								[
+									'Apple oder Google',
+									'Meine Passwörter sind in meinem Apple-/Google-Konto gespeichert.\n' +
+										L('Konto', 'Passwort')
+								],
+								[
+									'Ein anderer',
+									'Ich benutze ___.\n' + L('Wo man sich anmeldet', 'E-Mail', 'Passwort')
+								],
+								['Ein Notizbuch', 'Meine Passwörter stehen in einem Notizbuch. Es liegt ']
+							],
+							'Auf einem neuen Gerät reicht ein Passwort allein oft nicht. 1Password braucht auch den Secret Key. Was im Passwortmanager steht, musst du hier nicht noch einmal aufschreiben.',
+							'Damit kommen Sie an alle anderen Konten. Schauen Sie hier zuerst nach, wenn Sie ein Passwort brauchen.'
+						],
+						email: [
+							'E-Mail',
+							'An welcher E-Mail-Adresse hängen deine anderen Konten?',
+							[
+								['Wichtigste Adresse', L('Hauptadresse')],
+								['Passwort', L('E-Mail-Passwort')],
+								['Passwort steht im Manager', 'Das Passwort steht im Passwortmanager.']
+							],
+							'Wer dieses Postfach lesen kann, kann fast jedes andere Passwort zurücksetzen.',
+							'Schließen Sie dieses Postfach noch nicht. Hier kommt an, was Sie zum Zurücksetzen anderer Passwörter brauchen.'
+						],
+						codes: [
+							'Anmeldecodes',
+							'Fragt dich etwas neben dem Passwort noch nach einem Code?',
+							[
+								['Codes kommen per SMS', 'Die Codes kommen per SMS auf mein Handy.'],
+								['Codes kommen aus einer App', L('App für die Codes', 'App-Passwort')],
+								['Sicherheitsschlüssel', 'Ich benutze einen Sicherheitsschlüssel. Er liegt '],
+								['Ersatzcodes', 'Ersatzcodes liegen ']
+							],
+							'Ohne diese Codes nützt auch das richtige Passwort nichts.',
+							'Wenn eine Website nach dem Passwort noch einen Code verlangt, kommt er von hier.'
+						],
+						money: [
+							'Banken und Geld',
+							'Bei welchen Banken hast du Konten?',
+							[
+								['Banken', 'Konten bei '],
+								['Aktien und Erspartes', 'Aktien und Erspartes bei '],
+								['Wer eine Vollmacht hat', 'Vollmacht für die Konten: '],
+								['Schließfach', 'Schließfach bei '],
+								['PayPal und Ähnliches', 'PayPal hängt an '],
+								[
+									'Krypto: wo die Wiederherstellungswörter sind',
+									'Die Wiederherstellungswörter sind '
+								]
+							],
+							'Das kleine Online-Konto, von dem niemand weiß. Der Name der Bank reicht, ohne Nummern und Zugangsdaten. Gib einem Menschen, dem du vertraust, bei der Bank eine Vollmacht über den Tod hinaus. Eine Notiz kann sie nicht ersetzen.',
+							'Wenden Sie sich direkt an diese Banken. Überweisen Sie nichts über den Zugang des verstorbenen Menschen.'
+						],
+						insurance: [
+							'Versicherungen',
+							'Welche Versicherungen müssen zahlen oder Bescheid wissen?',
+							[
+								['Lebensversicherung', 'Lebensversicherung: '],
+								['Unfallversicherung', 'Unfallversicherung: '],
+								['Sterbegeldversicherung', 'Sterbegeldversicherung: '],
+								['Krankenversicherung', 'Krankenversicherung: '],
+								['Hausrat, Haftpflicht, Auto', 'Hausrat, Haftpflicht und Auto: '],
+								['Jemand, der sich darum kümmert', 'Um meine Versicherungen kümmert sich ']
+							],
+							'Eine Unfallversicherung über Bankkarte, Verein oder Arbeitgeber. Es gibt kein Verzeichnis, in dem deine Familie suchen kann. Darum zählt der Name der Versicherung.',
+							'Melden Sie sich früh bei Lebens- und Unfallversicherungen. Nach einem tödlichen Unfall verlangen manche Verträge die Meldung innerhalb von 48 Stunden.'
+						],
+						papers: [
+							'Testament und Papiere',
+							'Wo sind dein Testament und deine wichtigen Papiere?',
+							[
+								['Testament', 'Mein Testament ist '],
+								['Kein Testament', 'Es gibt kein Testament.'],
+								['Geburts- und Heiratsurkunde', 'Geburts- und Heiratsurkunde sind '],
+								['Papiere für Auto und Haus', 'Die Papiere für Auto und Haus sind '],
+								['Vollmachten', 'Vollmachten sind ']
+							],
+							'Ein Testament, das nur zu Hause liegt, steht in keinem Register. Niemand findet es, wenn du nicht sagst, wo es ist. Dieses Blatt ist kein Testament.',
+							'Das Bestattungshaus braucht Ausweis, Geburts- und Heiratsurkunde. Wenn Sie ein Testament finden, muss es zum Nachlassgericht.'
+						],
+						funeral: [
+							'Beerdigung',
+							'Was wünschst du dir für deine Beerdigung?',
+							[
+								['Erd- oder Feuerbestattung', 'Ich wünsche mir '],
+								['Schon bezahlt oder geregelt', 'Die Beerdigung ist geregelt mit '],
+								['Vorhandenes Grab', 'Es gibt ein Grab in '],
+								['Organspende', 'Organspende: '],
+								['Musik, Worte, Gäste', 'Bitte spielt '],
+								['Ihr entscheidet', 'Macht es so, wie es euch guttut.']
+							],
+							'Ein Bestattungsvertrag, der schon bezahlt ist. Und wenn dir beides recht ist, sag auch das: Es nimmt ihnen eine Last ab.',
+							'Darüber wird in den ersten Tagen entschieden.'
+						],
+						debts: [
+							'Schulden und verliehenes Geld',
+							'Wem schuldest du etwas, und wer schuldet dir etwas?',
+							[
+								['Kredite', 'Kredit bei '],
+								['Ich bürge für jemanden', 'Ich bürge für '],
+								['Jemand schuldet mir etwas', 'Ich habe Geld geliehen an '],
+								['Ich schulde jemandem etwas', 'Ich schulde noch '],
+								['Keine Schulden', 'Ich habe keine Schulden.']
+							],
+							'Bürgschaften und Geld, das du Freunden geliehen hast. Danach fragt fast keine Checkliste, und nur du weißt es.',
+							'Wer das Erbe annimmt, übernimmt auch die Schulden. In Deutschland haben Erben meist sechs Wochen, um es auszuschlagen. Lassen Sie sich früh beraten, wenn Sie unsicher sind.'
+						],
+						contracts: [
+							'Verträge und Abos',
+							'Welche Verträge würden niemandem auffallen?',
+							[
+								['Kann gekündigt werden', 'Kündigen: '],
+								['Bis zum Schluss behalten', 'Bis ganz zum Schluss behalten: '],
+								['Einmal im Jahr bezahlt', 'Einmal im Jahr bezahlt: '],
+								['Websites und Domains', 'Domain: '],
+								['Vereine', 'Mitglied bei '],
+								['Was andere im Haus mitbenutzen', 'Die Familie benutzt auch ']
+							],
+							'Was es nur online gibt oder nur einmal im Jahr abgebucht wird. Wenn deine E-Mail über eine eigene Domain läuft, endet sie mit der Domain.',
+							'Die meisten Verträge laufen weiter, bis jemand kündigt. Kündigen Sie den Handyvertrag und alles, woran die E-Mail hängt, zuletzt.'
+						],
+						work: [
+							'Arbeit und Rente',
+							'Wer zahlt dir Geld, und wer muss Bescheid wissen?',
+							[
+								['Arbeitgeber', 'Ich arbeite bei '],
+								['Rente', 'Rente von '],
+								['Betriebsrente', 'Betriebsrente von '],
+								['Kundschaft', 'Diese Kunden informieren: '],
+								['Steuerberatung', 'Meine Steuern macht ']
+							],
+							'Eine Betriebsrente aus einer Stelle, die lange her ist.',
+							'Informieren Sie den Arbeitgeber und jede Rentenstelle. In Deutschland können Witwen und Witwer innerhalb eines Monats einen Vorschuss auf die Rente beantragen.'
+						],
+						home: [
+							'Zuhause, Tiere, Menschen, die Hilfe brauchen',
+							'Wer oder was braucht sofort jemanden?',
+							[
+								['Tiere', 'Die Tiere brauchen '],
+								['Kinder oder Angehörige', 'Bitte kümmert euch um '],
+								['Wer einen Ersatzschlüssel hat', 'Einen Ersatzschlüssel hat '],
+								['Alarmanlage', L('Alarm-Code')],
+								['Heizung, Pflanzen', 'Im Haus bitte '],
+								['WLAN', L('WLAN-Passwort')]
+							],
+							'Wer einen Ersatzschlüssel zu deiner Wohnung hat.',
+							'Kümmern Sie sich zuerst um alles, was lebt. Schließen Sie danach ab.'
+						],
+						people: [
+							'Menschen',
+							'Wer soll es erfahren, und wer kann ihnen helfen?',
+							[
+								['Jemand, der sich mit Computern auskennt', 'Bei Fragen zu Computern fragt '],
+								['Jemand, der sich mit Geld auskennt', 'Bei Fragen zu Geld fragt '],
+								['Alte Freunde', 'Bitte sagt auch Bescheid: '],
+								['Vereine und Online-Gruppen', 'Bitte schreibt kurz an ']
+							],
+							'Freunde, die deine Familie nie getroffen hat.',
+							'Sie müssen das nicht allein schaffen. Bitten Sie früh um Hilfe.'
+						],
+						photos: [
+							'Fotos und Dateien',
+							'Wo sind die Fotos und Dokumente, die sie behalten wollen?',
+							[
+								['Festplatte oder USB-Stick', 'Die Fotos sind auf '],
+								['Online-Speicher', 'Sie sind auch in '],
+								['Backup-Passwort', L('Backup-Passwort')],
+								['Server zu Hause', 'Der Server steht ']
+							],
+							'Online-Fotos können verschwinden, wenn ein Konto geschlossen oder nicht mehr bezahlt wird.',
+							'Kopieren Sie, was Sie behalten möchten, bevor ein Konto geschlossen wird.'
+						],
+						wishes: [
+							'Persönliche Wünsche',
+							'Was soll mit deinen Sachen passieren, und was willst du ihnen sagen?',
+							[
+								['Soziale Netzwerke', 'Bitte löscht / behaltet mein '],
+								['Bitte nicht lesen', 'Bitte lest nicht '],
+								['Was behalten, was verkaufen', 'Bitte behaltet '],
+								['Wer bekommt, was mir viel bedeutet', 'Ich möchte, dass du das bekommst: '],
+								['Ein paar persönliche Worte', '']
+							],
+							'Was sie ohne schlechtes Gewissen wegwerfen dürfen. Alles, was rechtlich zählen soll, gehört in dein Testament.',
+							'Lesen Sie das, bevor Sie Geräte und Konten durchsehen.'
+						],
+						other: [
+							'Alles andere',
+							'Was würden sie nie von allein herausfinden?',
+							[
+								['Wofür ein Schlüssel ist', 'Der Schlüssel mit '],
+								['Verstecke', 'Es liegt etwas in '],
+								['Dinge von Wert', 'Etwas wert ist: '],
+								['Was ich für andere mache', 'Jemand muss übernehmen: ']
+							],
+							'Geh eine normale Woche durch: Was öffnest du, schließt du auf oder schaltest du ein?',
+							''
+						]
+					},
+					sample: {
+						phone:
+							'Schwarzes Pixel 8, meistens in meiner Jacke.\nPIN: 482915\nSIM-PIN (nach einem Neustart): 7731\nDer Fingerabdruck funktioniert bei euch nicht, die PIN immer.',
+						computer:
+							'Grauer ThinkPad auf meinem Schreibtisch.\nEr startet nur, wenn der kleine blaue USB-Stick steckt. Der Stick hängt an meinem Schlüsselbund. Erst einstecken, dann einschalten.\nFestplatten-Passwort: lamp-river-anchor-42\nAnmelde-Passwort: Tulip!Garden7\nWenn er läuft, könnt ihr den Stick abziehen.',
+						manager:
+							'Ich benutze 1Password. Alle anderen Passwörter sind da drin.\nAm einfachsten: auf meinem Handy öffnen, da ist es schon eingerichtet.\nPasswort: seven-quiet-otters-paint\nAuf einem neuen Gerät braucht ihr auch das hier:\nAdresse: my.1password.com\nE-Mail: robin@example.org\nSecret Key: A3-EXAMPL-E4K7QD-9XW2M-TR6HB-PZ3VN-C8JYF',
+						email:
+							'Wichtig ist robin@example.org, darüber lassen sich alle anderen Passwörter zurücksetzen. Das Passwort steht in 1Password.',
+						codes:
+							'Die Codes kommen aus der App Aegis auf meinem Handy.\nApp-Passwort: maple-stone-9\nErsatzcodes liegen ausgedruckt im roten Ordner.',
+						money:
+							'Girokonto bei der Sparkasse, Erspartes und Aktien bei der ING. Kim hat für beide eine Vollmacht. PayPal hängt an der Sparkasse.',
+						insurance:
+							'Lebensversicherung: Allianz. Unfallversicherung: über meinen Arbeitgeber. Krankenversicherung: TK. Alles andere bei der HUK.',
+						papers:
+							'Testament, Urkunden und Verträge sind im roten Ordner, unterstes Regal im Arbeitszimmer.',
+						funeral:
+							'Feuerbestattung, keine große Feier. Geregelt ist noch nichts. Organspende: ja, der Ausweis ist im Portemonnaie.',
+						debts: 'Kredit für die Küche bei der ING bis 2028. Ich habe Jonas 800 Euro geliehen.',
+						contracts:
+							'Kündigen: Netflix, Spotify, Fitnessstudio (FitPoint).\nBis ganz zum Schluss behalten: meinen Handyvertrag und die Domain berger.example, darüber läuft meine E-Mail.\nEinmal im Jahr bezahlt: Schrebergarten.',
+						work: 'Ich arbeite bei der Beispiel GmbH. Es gibt auch eine kleine Betriebsrente aus meiner alten Stelle bei der Muster AG.',
+						home: 'Die Katze braucht zweimal am Tag Futter, Kim würde sie nehmen.\nEinen Ersatzschlüssel haben die Nachbarn im ersten Stock.',
+						people:
+							'Jonas kennt sich mit meinen Computern aus und hilft euch: 0151 5550123\nBitte sagt auch Mara aus dem Chor Bescheid, ihr kennt sie nicht.',
+						photos:
+							'Alle Familienfotos sind auf der schwarzen Festplatte in der Schreibtischschublade (ohne Passwort) und in Google Fotos. Bitte kopiert sie, bevor ihr das Google-Konto schließt.',
+						wishes:
+							'Bitte löscht mein Instagram. Lest nicht meine alten Tagebücher auf dem Laptop, löscht einfach den Ordner. Werft weg, was ihr nicht braucht, es macht mir nichts aus.'
+					}
 				},
-				{
-					id: 'codes',
-					g: 'keys',
-					name: 'Login codes',
-					ask: 'Does anything ask you for a code besides the password?',
-					chips: [
-						['Codes come by SMS', 'The codes come by SMS to my phone.'],
-						['Codes come from an app', L('App for the codes', 'App password')],
-						['Security key', 'I use a security key. It is '],
-						['Backup codes', 'Backup codes are ']
+				ja: {
+					slogan: '大切な人が、困らないように。',
+					s1: 'あなたがいなくなったとき、何が必要ですか？',
+					s1p: '項目を一つずつ見ていきましょう。食卓で家族に説明するように書いてください。この部分はパスワードで保護されます。',
+					looked: (n, m) => `${m}項目のうち<b>${n}項目</b>を確認しました。`,
+					written: '記入済み',
+					notNeeded: '不要',
+					open: '未記入',
+					worth: '書いておくとよいこと（タップすると文章に追加されます）：',
+					own: 'あなたの言葉で',
+					forgotten: '忘れやすいこと：',
+					plain:
+						'<b>秘密ではないので、紙にそのまま印刷する。</b>コードの容量を節約できます。紙を見つけた人は誰でも読めます。',
+					soon: '<b>この項目にはおすすめです。</b>最初の数日のうちに、コードを開く前に必要になるかもしれません。',
+					next: '次の項目へ',
+					last: '完了、手紙へ進む',
+					skip: 'この項目は必要ない',
+					space: (p, n) => `容量：<b>${p}%使用</b>、残り約${n}文字`,
+					tooMuch: (n) => `<b>コードに入りきりません。</b>約${n}文字減らしてください。`,
+					s2: '紙に印刷する手紙',
+					s2p: 'コードの横にそのまま印刷されます。紙を見つけた人は誰でも読めるので、パスワードは書かないでください。',
+					letter: '手紙',
+					s3: '家族に必要なパスワード',
+					s3p: 'このパスワードがなければ誰も読めず、復元もできません。信頼できる人に伝え、紙とは別に保管してください。',
+					pw: 'パスワード',
+					pw2: 'パスワード（確認）',
+					s4: 'あなたの用紙',
+					download: 'PDFをダウンロード',
+					noPdf: '（この試作版ではPDFは作られません）',
+					after: '印刷したら',
+					afterList: [
+						'自分でコードを読み取り、パスワードを入力してみてください。それで初めて、使えることが確かめられます。',
+						'見つけてもらえる場所に置き、用紙があることを伝えてください。',
+						'内容が変わったら、自分の用紙を読み取り、「この用紙を変更する」を選んで新しく印刷し、古いものは処分してください。'
 					],
-					forget: 'Without these codes the right password is still not enough.',
-					help: 'If a website asks for a code after the password, this is where it comes from.'
-				},
-				{
-					id: 'money',
-					g: 'find',
-					name: 'Banks and money',
-					ask: 'Which banks do you have accounts with?',
-					chips: [
-						['Banks', 'Accounts at '],
-						['Shares and savings', 'Shares and savings at '],
-						['Who has power of attorney', 'Power of attorney for the accounts: '],
-						['Safe deposit box', 'Safe deposit box at '],
-						['PayPal and similar', 'PayPal is linked to '],
-						['Crypto: where the recovery words are', 'The recovery words are ']
+					foot: 'DIGITAL BEQUESTで作成しました。https://janlucaklees.github.io/digital-bequest/ であなたの用紙も作れます。',
+					scan: '1. スマートフォンのカメラでコードを読み取る。2. パスワードを入力する。<br>2026年12月26日作成。複数枚ある場合は、一番新しいものを使ってください。',
+					scanLabel: '遺された人が見る画面を開く',
+					noCode: '上の問題が解決するまで、コードは表示されません。',
+					second: '続きは2枚目にあります。',
+					pbEmpty: 'コードに入れる内容がまだありません。少なくとも一つの項目に記入してください。',
+					pbDiffer: '二つのパスワードが一致していません。',
+					pbNoPw: 'パスワードがまだありません。',
+					pbLong: (n, l) =>
+						`約${n}文字多く、コードに入りきりません。長い項目は${l}です。短くするか、パスワード管理アプリに入っている内容を省くか、秘密ではない項目を紙にそのまま印刷してください。`,
+					pbPaper:
+						'印刷する文章が紙に収まりません。手紙を短くするか、そのまま印刷する項目を減らしてください。',
+					go: 'そこへ移動',
+					still: (l) => `未記入：${l}。このまま印刷することもできます。`,
+					lock: 'あなたに遺されたメモです。',
+					lockP:
+						'亡くなった方が、あなたに必要なことを書き残しました。端末やアカウントのこと、そしてこれから必要な手続きのことです。読むには、その方から受け取ったパスワードが必要です。',
+					lockHint:
+						'確認できるように、入力した文字はそのまま表示されます。大文字と小文字は区別されます。',
+					openNotes: 'メモを開く',
+					wrong: 'パスワードが違います。大文字と小文字を確認してください。',
+					empty: 'パスワードを入力してください。',
+					left: 'あなたに遺されたものです。',
+					leftP: '最初の数日に必要なのは、最初の部分だけです。残りは、落ち着いてからで大丈夫です。',
+					dont: '今はまだ、しないでください：',
+					dontList: [
+						'携帯電話の解約。ログイン用のコードがその番号に届くことがあります。',
+						'スマートフォンやパソコンの初期化や処分。',
+						'暗証番号を推測して入力すること。何度も間違えると、ロックされたりデータが消えたりすることがあります。'
 					],
-					forget:
-						'The small online account nobody knows about. The name of the bank is enough, no numbers, no login. Give someone you trust a power of attorney at the bank that stays valid after death. A note cannot replace it.',
-					help: 'Contact these banks directly. Do not make transfers with the login of the person who died.'
-				},
-				{
-					id: 'insurance',
-					g: 'find',
-					plain: 1,
-					name: 'Insurance',
-					ask: 'Which insurers have to pay or be told?',
-					chips: [
-						['Life insurance', 'Life insurance: '],
-						['Accident insurance', 'Accident insurance: '],
-						['Funeral cost insurance', 'Funeral cost insurance: '],
-						['Health insurance', 'Health insurance: '],
-						['Home, liability, car', 'Home, liability and car: '],
-						['Someone who looks after it', 'My insurance broker is ']
+					words: '遺された言葉',
+					doneNext: '完了、次へ',
+					done: '完了',
+					progress: (n, m) => `${m}項目のうち${n}項目が完了`,
+					copy: 'コピー',
+					copied: 'コピーしました',
+					raw: 'すべてを一つの文章で表示',
+					rawH: 'すべての内容',
+					rawP: '印刷したり、手伝ってくれる人に渡したりするときに使えます。',
+					back: '手順に戻る',
+					none: 'メモはありません。',
+					change: '自分の用紙です：この用紙を変更する',
+					join: '、',
+					groups: [
+						['すべての鍵になるもの', '10分しかなければ、この五つだけでも書いてください。'],
+						[
+							'家族が探すことになるもの',
+							'一言ずつで十分です。番号よりも、銀行や保険会社の名前が役に立ちます。'
+						],
+						['あなただけが知っていること', '調べても分からないことです。']
 					],
-					forget:
-						'Accident insurance through a bank card, a club or your employer. There is no register your family can search, so the name of the insurer is what counts.',
-					help: 'Tell life and accident insurers early. After a fatal accident, some contracts in Germany ask for a report within 48 hours.'
-				},
-				{
-					id: 'papers',
-					g: 'find',
-					plain: 1,
-					name: 'Will and papers',
-					ask: 'Where are your will and your important papers?',
-					chips: [
-						['Will', 'My will is '],
-						['No will', 'There is no will.'],
-						['Birth and marriage certificates', 'Birth and marriage certificates are '],
-						['Vehicle and house papers', 'The papers for car and house are '],
-						['Powers of attorney', 'Powers of attorney are ']
+					phases: [
+						['最初の数日', 'この後の部分は、急がなくて大丈夫です。'],
+						[
+							'落ち着いたら：端末とアカウント',
+							'一つずつ進めてください。前の項目が次の項目の助けになります。'
+						],
+						['その後の数週間', '無理をせず、周りの人の助けを借りてください。']
 					],
-					forget:
-						'A will that only lies at home is in no register. Nobody finds it unless you say where it is. This page is not a will.',
-					help: 'The undertaker needs identity card, birth and marriage certificates. If you find a will, it has to go to the probate court.'
-				},
-				{
-					id: 'funeral',
-					g: 'find',
-					plain: 1,
-					soon: 1,
-					name: 'Funeral',
-					ask: 'What do you want for your funeral?',
-					chips: [
-						['Burial or cremation', 'I would like '],
-						['Already paid or arranged', 'The funeral is arranged with '],
-						['Existing grave', 'There is a grave at '],
-						['Organ donation', 'Organ donation: '],
-						['Music, words, guests', 'Please play '],
-						['You decide', 'Do it the way that is good for you.']
+					defaultLetter:
+						'私が亡くなったら、スマートフォンのカメラでこのコードを読み取ってください。私の端末やアカウントに必要なことが書いてあります。',
+					who: '\n\nこの用紙のパスワードは、健太か美咲に聞いてください。二人とも知っています。',
+					letterChips: [
+						['パスワードを知っている人', '\n\nこの用紙のパスワードを知っている人：'],
+						[
+							'スマートフォンを残しておく',
+							'\n\nスマートフォンは充電しておき、まだ解約しないでください。'
+						],
+						['個人的なメッセージ', '\n\n']
 					],
-					forget:
-						'A funeral contract that is already paid. And if you do not mind either way, say so: it takes a weight off them.',
-					help: 'This is decided in the first days.'
-				},
-				{
-					id: 'debts',
-					g: 'find',
-					name: 'Debts and money lent',
-					ask: 'Whom do you owe, and who owes you?',
-					chips: [
-						['Loans', 'Loan at '],
-						['I vouch for someone', 'I am guarantor for '],
-						['Someone owes me', 'I lent money to '],
-						['I owe someone', 'I still owe '],
-						['No debts', 'I have no debts.']
-					],
-					forget:
-						'Guarantees and money lent to friends. Almost no checklist asks for it, and only you know.',
-					help: 'Whoever accepts the estate also takes on the debts. In Germany, heirs usually have six weeks to refuse it. Get advice early if you are unsure.'
-				},
-				{
-					id: 'contracts',
-					g: 'find',
-					plain: 1,
-					name: 'Contracts and subscriptions',
-					ask: 'Which contracts would nobody notice?',
-					chips: [
-						['Can be cancelled', 'Cancel: '],
-						['Keep until the end', 'Keep until the very end: '],
-						['Paid once a year', 'Paid once a year: '],
-						['Websites and domains', 'Domain: '],
-						['Clubs', 'Member of '],
-						['Things others in the house use', 'The family also uses ']
-					],
-					forget:
-						'What only exists online or is paid once a year. If your email runs on your own domain, it stops when the domain does.',
-					help: 'Most contracts go on until someone cancels them. Cancel the phone contract and anything the email depends on last.'
-				},
-				{
-					id: 'work',
-					g: 'find',
-					plain: 1,
-					name: 'Work and pension',
-					ask: 'Who pays you, and who has to know?',
-					chips: [
-						['Employer', 'I work at '],
-						['Pension', 'Pension from '],
-						['Company pension', 'Company pension from '],
-						['Clients', 'Clients to tell: '],
-						['Tax adviser', 'My tax adviser is ']
-					],
-					forget: 'A company pension from a job you left long ago.',
-					help: 'Tell the employer and every pension office. In Germany, a widow or widower can ask for an advance on the pension within one month.'
-				},
-				{
-					id: 'home',
-					g: 'know',
-					name: 'Home, pets, people in your care',
-					ask: 'Who or what needs care at once?',
-					chips: [
-						['Pets', 'The pets need '],
-						['Children or relatives', 'Please look after '],
-						['Who has a spare key', 'A spare key is with '],
-						['Alarm', L('Alarm code')],
-						['Heating, plants', 'In the house, please '],
-						['Wi-Fi', L('Wi-Fi password')]
-					],
-					forget: 'Who has a spare key to your home.',
-					help: 'Look after living things first, then lock up.'
-				},
-				{
-					id: 'people',
-					g: 'know',
-					plain: 1,
-					name: 'People',
-					ask: 'Who should hear it, and who can help them?',
-					chips: [
-						['Someone who knows computers', 'For computer questions ask '],
-						['Someone who knows money matters', 'For money questions ask '],
-						['Old friends', 'Please also tell '],
-						['Clubs and online groups', 'Please write a line to ']
-					],
-					forget: 'Friends your family has never met.',
-					help: 'You do not have to do this alone. Ask for help early.'
-				},
-				{
-					id: 'photos',
-					g: 'know',
-					name: 'Photos and files',
-					ask: 'Where are the photos and documents they will want to keep?',
-					chips: [
-						['Hard drive or USB stick', 'The photos are on '],
-						['Online storage', 'They are also in '],
-						['Backup password', L('Backup password')],
-						['Home server', 'The home server is ']
-					],
-					forget: 'Online photos can disappear when an account is closed or no longer paid for.',
-					help: 'Make a copy of what you want to keep before any account is closed.'
-				},
-				{
-					id: 'wishes',
-					g: 'know',
-					plain: 1,
-					name: 'Your wishes',
-					ask: 'What should happen to your things, and what do you want to tell them?',
-					chips: [
-						['Social media', 'Please delete / keep my '],
-						['Please do not read', 'Please do not read '],
-						['What to keep, what to sell', 'Please keep '],
-						['Who gets what is dear to me', 'I would like you to have '],
-						['A few personal words', '']
-					],
-					forget:
-						'What they are allowed to throw away without a bad conscience. Anything with legal weight belongs in your will.',
-					help: 'Read this before you look through devices and accounts.'
-				},
-				{
-					id: 'other',
-					g: 'know',
-					name: 'Anything else',
-					ask: 'What would they never find out on their own?',
-					chips: [
-						['What a key is for', 'The key with '],
-						['Hiding places', 'There is something in '],
-						['Things of value', 'Worth something: '],
-						['Things I do for others', 'Someone has to take over ']
-					],
-					forget: 'Go through a normal week: what do you open, unlock or switch on?',
-					help: ''
+					topics: {
+						phone: [
+							'スマートフォン',
+							'どうすればスマートフォンを開けますか？',
+							[
+								['どの機種で、どこにあるか', '私のスマートフォンは'],
+								['暗証番号・パスワード', L('暗証番号')],
+								['SIMのPIN', L('SIMのPIN（再起動後）')],
+								['2台目やタブレット', L('タブレットの暗証番号')]
+							],
+							'SIMにPINを設定していると、再起動後に入力が必要です。あなたの指紋や顔は、家族には使えません。',
+							'まずスマートフォンから始めてください。ログイン用のコードの多くはここに届きます。充電を切らさず、すべてが終わるまで解約しないでください。'
+						],
+						computer: [
+							'パソコン',
+							'どうすればパソコンを起動してログインできますか？',
+							[
+								['どのパソコンで、どこにあるか', '私のパソコンは'],
+								['起動に必要なもの', '起動するために必要なもの：'],
+								['ディスクのパスワード', L('ディスクのパスワード')],
+								['ログインのパスワード', L('ログインのパスワード')],
+								['2台目のパソコン', 'もう1台のパソコン：']
+							],
+							'電源を入れるところから、頭の中で順番にたどってみてください。USBメモリや鍵、普段は意識していないパスワードはありませんか？',
+							'パソコンの電源を入れる前に、メモを最後まで読んでください。'
+						],
+						manager: [
+							'パスワード管理アプリ',
+							'ほかのパスワードはどこにありますか？',
+							[
+								[
+									'1Password',
+									'1Passwordを使っています。\n' +
+										L('アドレス', 'メール', 'Secret Key', 'パスワード')
+								],
+								[
+									'Bitwarden',
+									'Bitwardenを使っています。\n' +
+										L('メール', 'マスターパスワード', 'ログインコードの受け取り方')
+								],
+								[
+									'KeePass',
+									'KeePassを使っています。\n' + L('ファイルの場所', 'パスワード', 'キーファイル')
+								],
+								[
+									'AppleまたはGoogle',
+									'パスワードはApple／Googleアカウントに保存しています。\n' +
+										L('アカウント', 'パスワード')
+								],
+								['その他', '___を使っています。\n' + L('ログインする場所', 'メール', 'パスワード')],
+								['ノート', 'パスワードはノートに書いてあります。場所：']
+							],
+							'新しい端末では、パスワードだけでは開けないことがよくあります。1PasswordにはSecret Keyも必要です。管理アプリに入っているものを、ここにもう一度書く必要はありません。',
+							'ここからほかのすべてのアカウントに入れます。パスワードが必要なときは、まずここを見てください。'
+						],
+						email: [
+							'メール',
+							'ほかのアカウントは、どのメールアドレスにつながっていますか？',
+							[
+								['一番大切なアドレス', L('主なアドレス')],
+								['パスワード', L('メールのパスワード')],
+								['管理アプリに入っている', 'パスワードは管理アプリに入っています。']
+							],
+							'このメールを読める人は、ほかのほとんどのパスワードを再設定できます。',
+							'このメールアカウントはまだ閉じないでください。ほかのアカウントのパスワード再設定の案内がここに届きます。'
+						],
+						codes: [
+							'ログインコード',
+							'パスワードのほかにコードを求められることはありますか？',
+							[
+								['SMSで届く', 'コードは携帯電話のSMSに届きます。'],
+								['アプリで表示される', L('コード用のアプリ', 'アプリのパスワード')],
+								['セキュリティキー', 'セキュリティキーを使っています。場所：'],
+								['バックアップコード', 'バックアップコードの場所：']
+							],
+							'このコードがないと、正しいパスワードがあってもログインできません。',
+							'パスワードの後にコードを求められたら、ここを見てください。'
+						],
+						money: [
+							'銀行とお金',
+							'どの銀行に口座がありますか？',
+							[
+								['銀行', '口座のある銀行：'],
+								['株式・貯蓄', '株式や貯蓄：'],
+								['スマホ決済・電子マネー', '残高のある決済サービス：'],
+								['貸金庫', '貸金庫のある銀行：'],
+								['お金のことを知っている人', 'お金のことを知っている人：'],
+								['暗号資産：復元用の単語の場所', '復元用の単語の場所：']
+							],
+							'通帳のないネット銀行の口座。銀行名だけで十分です。番号やログイン情報は要りません。',
+							'銀行に直接連絡してください。連絡すると口座は凍結されます。亡くなった方のログイン情報で送金しないでください。'
+						],
+						insurance: [
+							'保険',
+							'連絡が必要な保険会社はどこですか？',
+							[
+								['生命保険', '生命保険：'],
+								['傷害保険', '傷害保険：'],
+								['共済', '共済：'],
+								['医療保険', '医療保険：'],
+								['火災・自動車保険', '火災保険と自動車保険：'],
+								['担当者', '保険の担当者：']
+							],
+							'クレジットカードや勤務先の保険、共済。請求しなければ支払われないので、会社の名前が大切です。',
+							'生命保険や傷害保険の会社には早めに連絡してください。どの生命保険に入っていたか分からないときは、生命保険協会に有料で照会できます。'
+						],
+						papers: [
+							'遺言書と書類',
+							'遺言書と大切な書類はどこにありますか？',
+							[
+								['遺言書', '遺言書の場所：'],
+								['遺言書はない', '遺言書はありません。'],
+								['印鑑・通帳・年金手帳', '印鑑、通帳、年金の書類の場所：'],
+								['家や車の書類', '家と車の書類の場所：'],
+								['マイナンバーカード・保険証', 'マイナンバーカードなどの場所：']
+							],
+							'自宅に置いてある遺言書は、場所を伝えておかないと見つけてもらえません。この用紙は遺言書ではありません。',
+							'死亡届は、亡くなったことを知った日から7日以内に出します。自宅で封のある遺言書を見つけたら、開けずに家庭裁判所へ持っていってください。'
+						],
+						funeral: [
+							'葬儀',
+							'葬儀はどのようにしてほしいですか？',
+							[
+								['規模や形式', '葬儀の希望：'],
+								['契約・支払い済み', '契約している葬儀社：'],
+								['お墓・菩提寺', 'お墓とお寺：'],
+								['臓器提供', '臓器提供：'],
+								['音楽・写真・呼んでほしい人', '写真や音楽の希望：'],
+								['任せる', 'みんなの良いようにしてください。']
+							],
+							'すでに支払いの済んだ葬儀の契約、互助会。特に希望がなければ、それも書いてください。家族の気持ちが楽になります。',
+							'最初の数日のうちに決めることです。'
+						],
+						debts: [
+							'借金と貸したお金',
+							'誰に借りていて、誰に貸していますか？',
+							[
+								['ローン', 'ローン：'],
+								['保証人になっている', '保証人になっている相手：'],
+								['貸しているお金', 'お金を貸している相手：'],
+								['借りているお金', 'まだ返していない相手：'],
+								['借金はない', '借金はありません。']
+							],
+							'保証人になっていることと、友人に貸したお金。ほとんどのチェックリストにはなく、あなたしか知りません。',
+							'相続すると、借金も引き継ぎます。日本では、相続放棄は原則として、相続を知った時から3か月以内に家庭裁判所で手続きします。迷ったら早めに相談してください。'
+						],
+						contracts: [
+							'契約とサブスク',
+							'誰も気づかない契約はありますか？',
+							[
+								['解約してよいもの', '解約してよいもの：'],
+								['最後まで残すもの', '最後まで残すもの：'],
+								['年に一度の支払い', '年に一度の支払い：'],
+								['サイトやドメイン', 'ドメイン：'],
+								['会員になっている団体', '会員になっている団体：'],
+								['家族も使っているもの', '家族も使っているもの：']
+							],
+							'ネットだけの契約や、年に一度しか引き落とされないもの。独自ドメインのメールは、ドメインがなくなると使えなくなります。',
+							'契約の多くは、解約するまで続きます。携帯電話と、メールに必要な契約は最後に解約してください。'
+						],
+						work: [
+							'仕事と年金',
+							'収入はどこからで、誰に知らせる必要がありますか？',
+							[
+								['勤務先', '勤務先：'],
+								['年金', '受け取っている年金：'],
+								['企業年金', '企業年金：'],
+								['取引先', '知らせてほしい取引先：'],
+								['税理士', '税理士：']
+							],
+							'以前の勤務先の企業年金。',
+							'勤務先と年金事務所に連絡してください。日本では、年金を受けていた方が亡くなったときの届け出は、厚生年金が10日以内、国民年金が14日以内です。マイナンバーが登録されていれば、原則として不要です。'
+						],
+						home: [
+							'家・ペット・世話をしている人',
+							'すぐに世話が必要な人や動物はいますか？',
+							[
+								['ペット', 'ペットに必要なこと：'],
+								['子どもや家族', '世話をお願いしたい人：'],
+								['合鍵を持っている人', '合鍵を持っている人：'],
+								['警備・警報', L('警報の暗証番号')],
+								['暖房・植物', '家のことでお願いしたいこと：'],
+								['Wi-Fi', L('Wi-Fiのパスワード')]
+							],
+							'誰が合鍵を持っているか。',
+							'まず生きているものの世話を。その後で戸締まりをしてください。'
+						],
+						people: [
+							'知らせる人',
+							'誰に知らせ、誰に助けてもらえますか？',
+							[
+								['パソコンに詳しい人', 'パソコンのことを聞ける人：'],
+								['お金のことに詳しい人', 'お金のことを聞ける人：'],
+								['昔からの友人', '知らせてほしい友人：'],
+								['サークルやネットの仲間', '一言知らせてほしい仲間：']
+							],
+							'家族が会ったことのない友人。',
+							'一人で抱えなくて大丈夫です。早めに助けを求めてください。'
+						],
+						photos: [
+							'写真とファイル',
+							'残しておきたい写真や書類はどこにありますか？',
+							[
+								['ハードディスク・USBメモリ', '写真のある場所：'],
+								['オンライン', 'オンラインの保存先：'],
+								['バックアップのパスワード', L('バックアップのパスワード')],
+								['自宅のサーバー', '自宅のサーバーの場所：']
+							],
+							'オンラインの写真は、アカウントを閉じたり支払いが止まったりすると消えることがあります。',
+							'アカウントを閉じる前に、残したいものをコピーしてください。'
+						],
+						wishes: [
+							'希望と伝えたいこと',
+							'持ち物をどうしてほしいですか？伝えたいことはありますか？',
+							[
+								['SNS', 'SNSのアカウント（削除・残す）：'],
+								['読まないでほしいもの', '読まないでほしいもの：'],
+								['残すもの・売るもの', '残してほしいもの：'],
+								['大切なものを譲りたい人', '譲りたいものと相手：'],
+								['個人的な言葉', '']
+							],
+							'気兼ねなく捨ててよいもの。法的な効力が必要なことは、遺言書に書いてください。',
+							'端末やアカウントを見る前に、読んでください。'
+						],
+						other: [
+							'その他',
+							'家族だけでは分からないことは何ですか？',
+							[
+								['何の鍵か', '鍵とその使い道：'],
+								['隠し場所', '隠してある場所：'],
+								['価値のあるもの', '価値のあるもの：'],
+								['ほかの人のためにしていること', '引き継いでほしいこと：']
+							],
+							'普段の1週間を思い浮かべてください。何を開け、何の鍵を使い、何の電源を入れていますか？',
+							''
+						]
+					},
+					sample: {
+						phone:
+							'黒いPixel 8、たいてい上着の中にあります。\n暗証番号: 482915\nSIMのPIN（再起動後）: 7731\n指紋では開きませんが、暗証番号なら必ず開きます。',
+						computer:
+							'机の上にある灰色のThinkPadです。\n小さな青いUSBメモリを挿さないと起動しません。USBメモリはキーホルダーに付いています。先に挿してから電源を入れてください。\nディスクのパスワード: lamp-river-anchor-42\nログインのパスワード: Tulip!Garden7\n起動したら、抜いて大丈夫です。',
+						manager:
+							'1Passwordを使っています。ほかのパスワードは全部この中です。\n一番簡単なのは、私のスマートフォンで開くことです。設定は済んでいます。\nパスワード: seven-quiet-otters-paint\n新しい端末では、これも必要です。\nアドレス: my.1password.com\nメール: robin@example.org\nSecret Key: A3-EXAMPL-E4K7QD-9XW2M-TR6HB-PZ3VN-C8JYF',
+						email:
+							'大切なのはrobin@example.orgです。ほかのパスワードの再設定はここに届きます。パスワードは1Passwordの中です。',
+						codes:
+							'コードはスマートフォンのAegisというアプリに出ます。\nアプリのパスワード: maple-stone-9\nバックアップコードは印刷して赤いファイルに入れてあります。',
+						money:
+							'口座は三菱UFJ銀行とゆうちょ銀行、株は楽天証券です。PayPayにも少し残高があります。',
+						insurance: '生命保険：日本生命。傷害保険：勤務先の団体保険。自動車保険：ソニー損保。',
+						papers: '遺言書、印鑑、契約書は、書斎の一番下の棚の赤いファイルにあります。',
+						funeral:
+							'家族だけの小さな葬儀にしてください。まだ何も契約していません。臓器提供：意思表示カードが財布にあります。',
+						debts:
+							'リフォームのローンがゆうちょ銀行に2028年まであります。健太に10万円貸しています。',
+						contracts:
+							'解約してよいもの：Netflix、Spotify、スポーツジム。\n最後まで残すもの：携帯電話とドメインberger.example。メールに使っています。\n年に一度の支払い：市民農園。',
+						work: '勤務先は株式会社サンプルです。前の勤務先の企業年金も少しあります。',
+						home: '猫に1日2回ごはんをあげてください。美咲が引き取ってくれます。\n合鍵は1階のお隣さんが持っています。',
+						people:
+							'健太は私のパソコンに詳しく、助けてくれます: 090-0000-0123\n合唱団の真理さんにも知らせてください。みんなは会ったことがない人です。',
+						photos:
+							'家族の写真は、机の引き出しの黒いハードディスク（パスワードなし）とGoogleフォトにあります。Googleアカウントを閉じる前にコピーしてください。',
+						wishes:
+							'Instagramは削除してください。ノートパソコンの古い日記は読まずに、フォルダごと消してください。要らないものは捨てて構いません。'
+					}
 				}
-			];
-			const LETTER =
-				'In the event of my death, scan this code with a phone camera. It opens what you need for my devices and accounts.';
-			const LCHIPS = [
-				['Who knows the password', '\n\nThe password for this page: ask '],
-				['Keep my phone', '\n\nPlease keep my phone charged and do not cancel its contract yet.'],
-				['Something personal', '\n\n']
-			];
+			};
 
+			const META = [
+				{ id: 'phone', g: 'keys' },
+				{ id: 'computer', g: 'keys' },
+				{ id: 'manager', g: 'keys' },
+				{ id: 'email', g: 'keys' },
+				{ id: 'codes', g: 'keys' },
+				{ id: 'money', g: 'find' },
+				{ id: 'insurance', g: 'find', plain: 1 },
+				{ id: 'papers', g: 'find', plain: 1 },
+				{ id: 'funeral', g: 'find', plain: 1, soon: 1 },
+				{ id: 'debts', g: 'find' },
+				{ id: 'contracts', g: 'find', plain: 1 },
+				{ id: 'work', g: 'find', plain: 1 },
+				{ id: 'home', g: 'know' },
+				{ id: 'people', g: 'know', plain: 1 },
+				{ id: 'photos', g: 'know' },
+				{ id: 'wishes', g: 'know', plain: 1 },
+				{ id: 'other', g: 'know' }
+			];
+			const LANGS = { de: 'Deutsch', en: 'English', ja: '日本語' };
+			let lang =
+					(navigator.languages || []).map((l) => l.slice(0, 2)).find((l) => LANGS[l]) || 'en',
+				u,
+				TOPICS;
+			function use(l) {
+				lang = l;
+				u = TEXTS[l];
+				document.documentElement.lang = l;
+				TOPICS = META.map((m) => {
+					const [name, ask, chips, forget, help] = u.topics[m.id];
+					return { ...m, name, ask, chips, forget, help };
+				});
+			}
+			use(lang);
+			// Japanese needs more bytes, so its example prints more on the paper to fit one code.
+			const examplePlain = () =>
+				lang === 'ja'
+					? { funeral: true, insurance: true, contracts: true, work: true }
+					: { funeral: true };
 			let S;
 			const fresh = (ex, view) => ({
+				ex: ex ? 'example' : 'empty',
 				view,
 				open: ex ? null : 'phone',
-				t: ex ? { ...SAMPLE } : {},
+				t: ex ? { ...u.sample } : {},
 				skip: ex ? { other: 1 } : {},
-				plain: ex ? { funeral: true } : {},
-				letter: ex
-					? LETTER + '\n\nThe password for this page: ask Jonas or Kim, each of them knows it.'
-					: LETTER,
+				plain: ex ? examplePlain() : {},
+				letter: u.defaultLetter + (ex ? u.who : ''),
 				pw: ex ? 'demo' : '',
 				pw2: ex ? 'demo' : '',
 				unlocked: false,
@@ -990,69 +1872,58 @@
 			const LOGO = $('#logo').innerHTML,
 				QR = $('#qr').innerHTML,
 				NAME = '<span>Digital</span> <span>Bequest</span>',
-				SLOGAN = "Don't leave your loved ones hanging.";
+				langs = () =>
+					`<nav class="langs" aria-label="Language">${Object.entries(LANGS)
+						.map(
+							([k, v]) =>
+								`<button lang="${k}" data-lang="${k}" ${k === lang ? 'aria-current="true"' : ''}>${v}</button>`
+						)
+						.join('')}</nav>`;
 			const has = (t) => !!(S.t[t.id] || '').trim();
 			const PHASES = [
-				[
-					'In the first days',
-					'Everything below this part can wait.',
-					['funeral', 'people', 'home', 'papers', 'insurance']
-				],
-				[
-					'When you are ready: devices and accounts',
-					'One after the other. Each one helps with the next.',
-					['wishes', 'phone', 'computer', 'manager', 'email', 'codes']
-				],
-				[
-					'In the following weeks',
-					'Take your time, and get help.',
+					['funeral', 'people', 'home', 'papers', 'insurance'],
+					['wishes', 'phone', 'computer', 'manager', 'email', 'codes'],
 					['money', 'work', 'debts', 'contracts', 'photos', 'other']
-				]
-			];
-
-			const GROUPS = [
-				['keys', 'The keys to everything else', 'If you only have ten minutes, do these five.'],
-				[
-					'find',
-					'What they will have to look for',
-					'One sentence each is enough. The name of the bank or insurer helps more than any number.'
 				],
-				['know', 'What only you know', 'Nobody can look these things up.']
-			];
-
-			const order = () => PHASES.flatMap((p) => p[2]).map((id) => TOPICS.find((t) => t.id === id));
+				GROUPS = ['keys', 'find', 'know'];
+			const order = () => PHASES.flat().map((id) => TOPICS.find((t) => t.id === id));
 			const locked = () => order().filter((t) => has(t) && !S.plain[t.id]);
 			const block = (t) => '# ' + t.name + '\n' + S.t[t.id].trim();
 			const stored = () => locked().map(block).join('\n\n');
 			const bytes = (s) => new TextEncoder().encode(s).length;
+			// The limit counts bytes. Japanese characters take three, so the meter converts to characters of this text.
+			const chars = (n) => {
+				const s = stored();
+				return Math.round(n / (s ? bytes(s) / s.length : lang === 'ja' ? 3 : 1));
+			};
 			const limit = () => +$('#limit').value,
 				over = () => bytes(stored()) - limit();
 			function topic(t) {
 				const o = S.open === t.id,
 					x = S.t[t.id] || '';
 				const st = has(t)
-					? '<span class="st ok">Written</span>'
+					? `<span class="st ok">${u.written}</span>`
 					: S.skip[t.id]
-						? '<span class="st">Not needed</span>'
-						: '<span class="st">Open</span>';
+						? `<span class="st">${u.notNeeded}</span>`
+						: `<span class="st">${u.open}</span>`;
 				return `<div class="topic"><button data-open="${t.id}" aria-expanded="${o}"><span><b>${t.name}</b><br>${t.ask}</span>${st}</button>${
 					o
 						? `<div class="in">
- <span class="lab">Worth mentioning. Tap to add it to your text:</span><div class="chips">${t.chips.map((c, i) => `<button class="chip ${c[1].trim() && x.includes(c[1].split('\n')[0].trim()) ? 'on' : ''}" data-chip="${i}">${c[0]}</button>`).join('')}</div>
- <label class="lab" for="ta">In your own words</label><textarea id="ta">${esc(x)}</textarea>
- <p class="note"><b>Easily forgotten:</b> ${t.forget}</p>
- ${t.plain ? `<label class="tick"><input type="checkbox" id="plain" ${S.plain[t.id] ? 'checked' : ''}><span><b>Not secret, print it readable on the paper.</b> Saves space in the code. Anyone who finds the paper can read it.${t.soon ? ' <b>A good idea here:</b> they need this in the first days, maybe before anyone opens the code.' : ''}</span></label>` : ''}
- <button class="btn" data-act="next">${t === TOPICS.at(-1) ? 'Done, on to your letter' : 'Next topic'}</button><button class="link" data-act="skip" ${has(t) ? 'hidden' : ''}>I do not need this</button></div>`
+ <span class="lab">${u.worth}</span><div class="chips">${t.chips.map((c, i) => `<button class="chip ${c[1].trim() && x.includes(c[1].split('\n')[0].trim()) ? 'on' : ''}" data-chip="${i}">${c[0]}</button>`).join('')}</div>
+ <label class="lab" for="ta">${u.own}</label><textarea id="ta">${esc(x)}</textarea>
+ <p class="note"><b>${u.forgotten}</b> ${t.forget}</p>
+ ${t.plain ? `<label class="tick"><input type="checkbox" id="plain" ${S.plain[t.id] ? 'checked' : ''}><span>${u.plain}${t.soon ? ' ' + u.soon : ''}</span></label>` : ''}
+ <button class="btn" data-act="next">${t === TOPICS.at(-1) ? u.last : u.next}</button><button class="link" data-act="skip" ${has(t) ? 'hidden' : ''}>${u.skip}</button></div>`
 						: ''
 				}</div>`;
 			}
 			function topics() {
 				const n = TOPICS.filter((t) => has(t) || S.skip[t.id]).length;
 				$('#topics').innerHTML =
-					`<p class="lead"><b style="font-weight:600">${n} of ${TOPICS.length}</b> topics looked at.</p>` +
+					`<p class="lead count">${u.looked(n, TOPICS.length)}</p>` +
 					GROUPS.map(
-						([g, h, p]) =>
-							`<h3>${h}</h3><p>${p}</p>${TOPICS.filter((t) => t.g === g)
+						(g, i) =>
+							`<h3>${u.groups[i][0]}</h3><p>${u.groups[i][1]}</p>${TOPICS.filter((t) => t.g === g)
 								.map(topic)
 								.join('')}`
 					).join('');
@@ -1064,18 +1935,17 @@
 					m = $('#meter');
 				m.className = 'meter' + (o ? ' over' : '');
 				m.innerHTML =
-					(o
-						? `<b>Too much for the code.</b> About ${over()} characters have to go.`
-						: `Space: <b>${p}% used</b>, about ${-over()} characters left.`) +
+					(o ? u.tooMuch(chars(over())) : u.space(p, chars(-over()))) +
 					`<div class="bar"><i style="width:${Math.min(100, p)}%"></i></div>`;
 			}
-			const WRITE = () => `<header class="cross">${LOGO}<h1>${NAME}</h1><p>${SLOGAN}</p></header>
-<section class="step"><h2>1. What would they need without you?</h2><p class="lead">Go through the topics one by one. Write as you would explain it to them at the kitchen table. This part is locked with your password.</p><div id="topics"></div><div id="meter" aria-live="polite"></div></section>
-<section class="step" id="s2"><h2>2. Your letter on the paper</h2><p class="lead">This is printed readable next to the code. No passwords here: anyone who finds the paper can read it.</p><div><span class="lab">Worth mentioning. Tap to add it:</span><div class="chips">${LCHIPS.map((c, i) => `<button class="chip" data-lchip="${i}">${c[0]}</button>`).join('')}</div><label class="lab" for="letter">Your letter</label><textarea id="letter">${esc(S.letter)}</textarea></div></section>
-<section class="step" id="s3"><h2>3. The password they will need</h2><p class="lead">Without it nobody can read your notes, and nobody can recover it. Tell it to the people you trust, and do not keep it with the paper.</p><div><label class="lab" for="pw">Password</label><input id="pw" type="password" autocomplete="off" value="${esc(S.pw)}"><label class="lab" for="pw2">Repeat the password</label><input id="pw2" type="password" autocomplete="off" value="${esc(S.pw2)}"><div id="pwmsg" aria-live="polite"></div></div></section>
-<section class="step" id="s4"><h2>4. Your page</h2><div id="problems" aria-live="polite"></div><div class="paper"></div><div><button class="btn big" id="dl" data-act="noop">Download PDF</button><h3>After printing</h3><ol><li>Scan the code yourself and enter the password. Only then you know it works.</li><li>Put the paper where they will find it, and tell them it exists.</li><li>Something changed? Scan your own page, choose "Change this page" and print a new one. Destroy the old one.</li></ol></div></section>`;
+			const WRITE =
+				() => `<header class="cross">${langs()}${LOGO}<h1>${NAME}</h1><p>${u.slogan}</p></header>
+<section class="step"><h2>1. ${u.s1}</h2><p class="lead">${u.s1p}</p><div id="topics"></div><div id="meter" aria-live="polite"></div></section>
+<section class="step" id="s2"><h2>2. ${u.s2}</h2><p class="lead">${u.s2p}</p><div><span class="lab">${u.worth}</span><div class="chips">${u.letterChips.map((c, i) => `<button class="chip" data-lchip="${i}">${c[0]}</button>`).join('')}</div><label class="lab" for="letter">${u.letter}</label><textarea id="letter">${esc(S.letter)}</textarea></div></section>
+<section class="step" id="s3"><h2>3. ${u.s3}</h2><p class="lead">${u.s3p}</p><div><label class="lab" for="pw">${u.pw}</label><input id="pw" type="password" autocomplete="off" value="${esc(S.pw)}"><label class="lab" for="pw2">${u.pw2}</label><input id="pw2" type="password" autocomplete="off" value="${esc(S.pw2)}"><div id="pwmsg" aria-live="polite"></div></div></section>
+<section class="step" id="s4"><h2>4. ${u.s4}</h2><div id="problems" aria-live="polite"></div><div class="paper"></div><div><button class="btn big" id="dl" data-act="noop">${u.download}</button><h3>${u.after}</h3><ol>${u.afterList.map((x) => `<li>${x}</li>`).join('')}</ol></div></section>`;
 			function foot() {
-				return `<div class="foot">${LOGO}<strong>${NAME}</strong><p>Created with DIGITAL BEQUEST. Visit https://janlucaklees.github.io/digital-bequest/ to generate your own digital bequest.</p></div>`;
+				return `<div class="foot">${LOGO}<strong>${NAME}</strong><p>${u.foot}</p></div>`;
 			}
 			// Fills the paper and returns true when the letter fits. Readable topics move to a second page when needed.
 			function paper(ok) {
@@ -1083,8 +1953,8 @@
 				const pl = order().filter((t) => has(t) && S.plain[t.id]);
 				const tp = pl.map((t) => `<h4>${t.name}</h4><p>${esc(S.t[t.id].trim())}</p>`).join('');
 				const code = ok
-					? `<button data-act="scan" aria-label="Open what the survivor sees">${QR}</button><p>1. Scan the code with a phone camera. 2. Enter the password.<br>Written on 26 December 2026. If you find several pages, use the newest.</p>`
-					: '<div class="none">No code until the points above are solved.</div>';
+					? `<button data-act="scan" aria-label="${u.scanLabel}">${QR}</button><p>${u.scan}</p>`
+					: `<div class="none">${u.noCode}</div>`;
 				const page = (w, c, full) =>
 					`<div class="sheet"><div class="page"><div class="words ${full ? 'full' : ''}">${w}</div>${c ? `<div class="code">${c}</div>` : ''}${foot()}</div></div>`;
 				const fit = (el, from) => {
@@ -1099,57 +1969,40 @@
 				box.innerHTML = page(letter + tp, code);
 				if (fit($('.paper .words'), 5.7)) return true;
 				if (!tp) return false;
-				box.innerHTML =
-					page(letter + '<h4>More to read on the second page.</h4>', code) + page(tp, '', 1);
+				box.innerHTML = page(letter + `<h4>${u.second}</h4>`, code) + page(tp, '', 1);
 				const w = $$('.paper .words');
 				return [fit(w[0], 5.7), fit(w[1], 5.2)].every(Boolean);
 			}
 			function check() {
 				const pb = [];
-				if (!stored())
-					pb.push(['Nothing is locked in the code yet. Write at least one topic.', 'topics']);
-				if (!S.pw || S.pw !== S.pw2)
-					pb.push([
-						S.pw ? 'The two passwords are not the same.' : 'There is no password yet.',
-						's3'
-					]);
+				if (!stored()) pb.push([u.pbEmpty, 'topics']);
+				if (!S.pw || S.pw !== S.pw2) pb.push([S.pw ? u.pbDiffer : u.pbNoPw, 's3']);
 				if (over() > 0) {
 					const big = locked()
 						.sort((a, b) => bytes(block(b)) - bytes(block(a)))
 						.slice(0, 3)
 						.map((t) => t.name)
-						.join(', ');
-					pb.push([
-						`Your notes are about ${over()} characters too long for the code. The longest topics are ${big}. Shorten them, leave out what is in the password manager anyway, or print topics without secrets readable on the paper.`,
-						'topics'
-					]);
+						.join(u.join);
+					pb.push([u.pbLong(chars(over()), big), 'topics']);
 				}
 				return pb;
 			}
 			function output() {
 				const pb = check();
-				if (!paper(!pb.length))
-					pb.push([
-						'The readable text does not fit on the paper. Shorten your letter or print fewer topics readable.',
-						's2'
-					]);
+				if (!paper(!pb.length)) pb.push([u.pbPaper, 's2']);
 				if ($('#problems')) {
 					const op = TOPICS.filter((t) => t.g === 'keys' && !has(t) && !S.skip[t.id]);
 					$('#problems').innerHTML =
 						pb
 							.map(
 								(p) =>
-									`<div class="alarm">${p[0]}<br><button data-go="${p[1]}">Go there</button></div>`
+									`<div class="alarm">${p[0]}<br><button data-go="${p[1]}">${u.go}</button></div>`
 							)
 							.join('') +
-						(op.length
-							? `<p class="note">Still open: ${op.map((t) => t.name).join(', ')}. You can print anyway.</p>`
-							: '');
+						(op.length ? `<p class="note">${u.still(op.map((t) => t.name).join(u.join))}</p>` : '');
 					$('#dl').disabled = !!pb.length;
 					$('#pwmsg').innerHTML =
-						S.pw2 && S.pw !== S.pw2
-							? '<p class="alarm">The two passwords are not the same.</p>'
-							: '';
+						S.pw2 && S.pw !== S.pw2 ? `<p class="alarm">${u.pbDiffer}</p>` : '';
 				}
 			}
 			function said(x) {
@@ -1157,9 +2010,12 @@
 					.trim()
 					.split('\n')
 					.map((l) => {
-						const m = l.match(/^([^:]{1,30}): (\S.{0,59})$/);
-						return m && !/[.!?]$/.test(m[2]) && m[2].split(' ').length < 4
-							? `<div class="kv"><span>${esc(m[1])}</span><code>${esc(m[2])}</code><button data-copy="${esc(m[2])}">Copy</button></div>`
+						const m = l.match(/^([^:：]{1,30})[:：] ?(\S.{0,59})$/);
+						return m &&
+							!/[.!?。]$/.test(m[2]) &&
+							m[2].split(' ').length < 4 &&
+							!/[、\u3040-\u30ff\u4e00-\u9fff]/.test(m[2])
+							? `<div class="kv"><span>${esc(m[1])}</span><code>${esc(m[2])}</code><button data-copy="${esc(m[2])}">${u.copy}</button></div>`
 							: l.trim()
 								? `<p>${esc(l)}</p>`
 								: '';
@@ -1168,29 +2024,30 @@
 			}
 			function stopic(t) {
 				const o = S.sopen === t.id;
-				return `<div class="topic"><button data-sopen="${t.id}" aria-expanded="${o}"><b>${t.name}</b>${S.done[t.id] ? '<span class="st ok">Done</span>' : ''}</button>${o ? `<div class="in">${t.help ? `<p class="help">${t.help}</p>` : ''}<span class="lab">Their words</span><div class="said">${said(S.t[t.id])}</div><button class="btn" data-act="sdone">Done, next one</button></div>` : ''}</div>`;
+				return `<div class="topic"><button data-sopen="${t.id}" aria-expanded="${o}"><b>${t.name}</b>${S.done[t.id] ? `<span class="st ok">${u.done}</span>` : ''}</button>${o ? `<div class="in">${t.help ? `<p class="help">${t.help}</p>` : ''}<span class="lab">${u.words}</span><div class="said">${said(S.t[t.id])}</div><button class="btn" data-act="sdone">${u.doneNext}</button></div>` : ''}</div>`;
 			}
 			function survivor() {
-				const head = `<header class="small">${LOGO}<h1>${NAME}</h1><p>${SLOGAN}</p></header>`,
+				const head = `<header class="small">${langs()}${LOGO}<h1>${NAME}</h1></header>`,
 					w = (x) => `<div class="survivor">${head}<section class="step">${x}</section></div>`;
 				if (!S.unlocked)
 					return w(
-						`<h2>These notes were left for you.</h2><p class="lead">Someone who has died wrote down what you need to know: about devices and accounts, and about everything that has to be settled. To read it, you need the password they gave you.</p><div><label class="lab" for="spw">Password</label><input id="spw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="demo"><p style="margin-top:8px;font-size:1.05rem">It is shown while you type, so you can check it. Capital and small letters matter.</p>${S.err ? `<p class="alarm">${S.err}</p>` : ''}<button class="btn" data-act="unlock">Open the notes</button><p style="margin-top:18px;font:14px system-ui,sans-serif">Draft only: every password works, except the word "wrong".</p></div>`
+						`<h2>${u.lock}</h2><p class="lead">${u.lockP}</p><div><label class="lab" for="spw">${u.pw}</label><input id="spw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="demo"><p style="margin-top:8px;font-size:1.05rem">${u.lockHint}</p>${S.err ? `<p class="alarm">${S.err}</p>` : ''}<button class="btn" data-act="unlock">${u.openNotes}</button><p style="margin-top:18px;font:14px system-ui,sans-serif">Draft only: every password works, except the word "wrong".</p></div>`
 					);
 				if (S.raw)
 					return w(
-						`<h2>Everything as one text</h2><p class="lead">To print or to pass on to someone who helps you.</p><pre>${esc(stored())}</pre><button class="btn alt" data-act="raw">Back to the steps</button>`
+						`<h2>${u.rawH}</h2><p class="lead">${u.rawP}</p><pre>${esc(stored())}</pre><button class="btn alt" data-act="raw">${u.back}</button>`
 					);
 				const ts = locked();
-				if (!ts.length) return w('<h2>There are no notes here.</h2>');
-				return w(`<h2>This is what they left you.</h2><p class="lead">Only the first part matters in the first days. The rest can wait until you are ready.</p>
- <div class="note" style="margin-top:34px"><b>For now, please do not:</b><ul style="margin-top:4px"><li>cancel the phone contract. Login codes may be sent to that number.</li><li>reset or give away the phone or computer.</li><li>guess a PIN. Too many wrong tries can lock or erase a device.</li></ul></div>
- <div>${PHASES.map(([h, p, ids]) => {
+				if (!ts.length) return w(`<h2>${u.none}</h2>`);
+				return w(`<h2>${u.left}</h2><p class="lead">${u.leftP}</p>
+ <div class="note" style="margin-top:34px"><b>${u.dont}</b><ul style="margin-top:4px">${u.dontList.map((x) => `<li>${x}</li>`).join('')}</ul></div>
+ <div>${PHASES.map((ids, i) => {
+		const [h, p] = u.phases[i];
 		const l = ts.filter((t) => ids.includes(t.id));
 		return l.length ? `<h3>${h}</h3><p>${p}</p>${l.map(stopic).join('')}` : '';
  }).join(
 		''
- )}<p style="margin-top:34px">${ts.filter((t) => S.done[t.id]).length} of ${ts.length} done.</p><button class="btn alt" data-act="raw">Show everything as one text</button><button class="link" data-act="edit">This is my own page: change this page</button></div>`);
+ )}<p style="margin-top:34px">${u.progress(ts.filter((t) => S.done[t.id]).length, ts.length)}</p><button class="btn alt" data-act="raw">${u.raw}</button><button class="link" data-act="edit">${u.change}</button></div>`);
 			}
 			function render(top) {
 				$('#app').innerHTML =
@@ -1201,6 +2058,9 @@
 							: survivor();
 				$$('.mock [data-view]').forEach((b) =>
 					b.setAttribute('aria-pressed', b.dataset.view === S.view)
+				);
+				$$('.mock [data-act]').forEach((b) =>
+					b.setAttribute('aria-pressed', b.dataset.act === S.ex)
 				);
 				if (S.view === 'write') {
 					topics();
@@ -1235,6 +2095,10 @@
 				else if (i === 'pw2') S.pw2 = v;
 				else if (i === 'plain') S.plain[S.open] = e.target.checked;
 				else return;
+				if (i !== 'pw' && i !== 'pw2' && i !== 'plain') {
+					S.ex = '';
+					$$('.mock [data-act]').forEach((b) => b.setAttribute('aria-pressed', false));
+				}
 				meter();
 				output();
 			});
@@ -1245,6 +2109,19 @@
 				const b = e.target.closest('button');
 				if (!b) return;
 				const d = b.dataset;
+				if (d.lang) {
+					const y = scrollY,
+						before = u;
+					use(d.lang);
+					if (S.ex === 'example') {
+						S.plain = examplePlain();
+						S.t = { ...u.sample };
+						S.letter = u.defaultLetter + u.who;
+					} else if (S.letter === before.defaultLetter) S.letter = u.defaultLetter;
+					render();
+					scrollTo(0, y);
+					return $(`[data-lang=${d.lang}]`)?.focus({ preventScroll: true });
+				}
 				if (d.view) {
 					Object.assign(S, { view: d.view, unlocked: false, err: '', raw: false });
 					return render(1);
@@ -1269,6 +2146,7 @@
 					const c = TOPICS.find((t) => t.id === S.open).chips[d.chip],
 						x = (S.t[S.open] || '').trimEnd();
 					S.t[S.open] = x + (x ? '\n' : '') + c[1];
+					S.ex = '';
 					delete S.skip[S.open];
 					refresh();
 					const a = $('#ta');
@@ -1276,25 +2154,29 @@
 					return a.setSelectionRange(a.value.length, a.value.length);
 				}
 				if (d.lchip) {
+					S.ex = '';
 					const a = $('#letter');
-					a.value = S.letter = S.letter.trimEnd() + LCHIPS[d.lchip][1];
+					a.value = S.letter = S.letter.trimEnd() + u.letterChips[d.lchip][1];
 					output();
 					a.focus();
 					return a.setSelectionRange(a.value.length, a.value.length);
 				}
 				if (d.copy) {
 					navigator.clipboard?.writeText(d.copy).catch(() => {});
-					b.textContent = 'Copied';
+					b.textContent = u.copied;
 					return;
 				}
 				switch (d.act) {
 					case 'example':
 						S = fresh(true, S.view);
-						return render(1);
+						render(1);
+						return S.view === 'write' && show('#topics');
 					case 'empty':
 						S = fresh(false, 'write');
-						return render(1);
+						render(1);
+						return show('#topics');
 					case 'skip':
+						S.ex = '';
 						S.t[S.open] = '';
 						S.skip[S.open] = 1;
 					case 'next':
@@ -1307,9 +2189,7 @@
 					case 'unlock': {
 						const v = $('#spw').value.trim();
 						if (!v || v === 'wrong') {
-							S.err = v
-								? 'This password does not fit. Check capital and small letters.'
-								: 'Please enter the password.';
+							S.err = v ? u.wrong : u.empty;
 							return render();
 						}
 						Object.assign(S, { unlocked: true, err: '', done: {}, sopen: locked()[0]?.id });
@@ -1329,7 +2209,7 @@
 						render();
 						return show('#topics');
 					case 'noop':
-						b.textContent = '(No PDF in this draft)';
+						b.textContent = u.noPdf;
 				}
 			});
 			addEventListener('resize', () => {
