@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
-		<title>Digital Bequest: structure draft 1</title>
+		<title>Digital Bequest: structure draft 2</title>
 		<style>
 			* {
 				box-sizing: border-box;
@@ -377,7 +377,7 @@
 		<div class="mock">
 			<div class="row">
 				<b
-					>Draft 1: structure only, not the visual design. All data is made up, nothing is
+					>Draft 2: structure only, not the visual design. All data is made up, nothing is
 					encrypted.</b
 				>
 			</div>
@@ -390,7 +390,8 @@
 					>Space:
 					<select id="limit">
 						<option value="815">815, like today</option>
-						<option value="2000" selected>2000, needed for a full example</option>
+						<option value="2700" selected>about 2700, one full code</option>
+						<option value="5000">about 5000, several codes</option>
 					</select></label
 				>
 			</div>
@@ -409,24 +410,33 @@
 					'robin@example.org is the one that matters, password resets for everything else go there. Its password is in 1Password.',
 				codes:
 					'The codes come from the app Aegis on my phone. App password: maple-stone-9\nBackup codes are printed out in the red folder.',
+				money:
+					'Current account at Sparkasse, savings and shares at ING. Kim has power of attorney for both. PayPal is linked to Sparkasse.',
+				insurance:
+					'Life insurance: Allianz. Accident insurance: through my employer. Health insurance: TK. Everything else at HUK.',
+				papers:
+					'Will, certificates and contracts are in the red folder, bottom shelf in the study.',
+				funeral:
+					'Cremation, no big ceremony. Nothing is arranged yet. Organ donation: yes, the card is in my wallet.',
+				debts: 'Loan for the kitchen at ING until 2028. I lent Jonas 800 euros.',
+				contracts:
+					'Cancel: Netflix, Spotify, gym (FitPoint).\nKeep until the very end: my phone contract and the domain berger.example, my email runs on it.\nPaid once a year: allotment garden.',
+				work: 'I work at Example Ltd. There is also a small company pension from my old job at Muster GmbH.',
+				home: 'The cat needs food twice a day, Kim would take her.\nA spare key is with the neighbours on the first floor.',
+				people:
+					'Jonas knows my computers and will help you: 0151 5550123\nPlease also tell Mara from the choir, you do not know her.',
 				photos:
 					'All family photos are on the black drive in the desk drawer (no password) and in Google Photos. Please copy them before you close the Google account.',
-				money:
-					'Current account at Sparkasse, savings at ING. PayPal is linked to the current account. No crypto.',
-				contracts:
-					'Cancel: Netflix, Spotify, gym (FitPoint).\nKeep until the very end: my phone contract and the domain berger.example, my email runs on it.',
-				people:
-					'Will and insurance papers are in the red folder, bottom shelf in the study.\nJonas knows my computers and will help you: 0151 5550123',
 				wishes:
-					'Please delete my Instagram. Do not read my old diaries on the laptop, just delete the folder.'
+					'Please delete my Instagram. Do not read my old diaries on the laptop, just delete the folder. Throw away whatever you do not need, I will not mind.'
 			};
 			const L = (...labels) => labels.map((l) => l + ': ').join('\n');
-			// core: opens everything else. plain: usually no secret, so it may go on the paper.
+			// g: section for the writer. plain: usually no secret, so it may go on the paper. soon: needed in the first days.
 			// chips: [button label, text it adds]. help: shown to the survivor, never stored in the code.
 			const TOPICS = [
 				{
 					id: 'phone',
-					core: 1,
+					g: 'keys',
 					name: 'Phone',
 					ask: 'How do they get into your phone?',
 					chips: [
@@ -437,11 +447,11 @@
 					],
 					forget:
 						'After a restart many phones also ask for the SIM PIN. Your fingerprint and face will not work for them.',
-					help: 'Start here. Many login codes arrive on this phone. Keep it charged and keep the phone contract running until everything else is done.'
+					help: 'Start with the phone. Many login codes arrive on this phone. Keep it charged and keep the phone contract running until everything else is done.'
 				},
 				{
 					id: 'computer',
-					core: 1,
+					g: 'keys',
 					name: 'Computer',
 					ask: 'How do they start your computer and log in?',
 					chips: [
@@ -457,7 +467,7 @@
 				},
 				{
 					id: 'manager',
-					core: 1,
+					g: 'keys',
 					name: 'Password manager',
 					ask: 'Where are all your other passwords?',
 					chips: [
@@ -481,7 +491,7 @@
 				},
 				{
 					id: 'email',
-					core: 1,
+					g: 'keys',
 					name: 'Email',
 					ask: 'Which email address do your other accounts depend on?',
 					chips: [
@@ -494,7 +504,7 @@
 				},
 				{
 					id: 'codes',
-					core: 1,
+					g: 'keys',
 					name: 'Login codes',
 					ask: 'Does anything ask you for a code besides the password?',
 					chips: [
@@ -507,7 +517,160 @@
 					help: 'If a website asks for a code after the password, this is where it comes from.'
 				},
 				{
+					id: 'money',
+					g: 'find',
+					name: 'Banks and money',
+					ask: 'Which banks do you have accounts with?',
+					chips: [
+						['Banks', 'Accounts at '],
+						['Shares and savings', 'Shares and savings at '],
+						['Who has power of attorney', 'Power of attorney for the accounts: '],
+						['Safe deposit box', 'Safe deposit box at '],
+						['PayPal and similar', 'PayPal is linked to '],
+						['Crypto: where the recovery words are', 'The recovery words are ']
+					],
+					forget:
+						'The small online account nobody knows about. The name of the bank is enough, no numbers, no login. Give someone you trust a power of attorney at the bank that stays valid after death. A note cannot replace it.',
+					help: 'Contact these banks directly. Do not make transfers with the login of the person who died.'
+				},
+				{
+					id: 'insurance',
+					g: 'find',
+					plain: 1,
+					name: 'Insurance',
+					ask: 'Which insurers have to pay or be told?',
+					chips: [
+						['Life insurance', 'Life insurance: '],
+						['Accident insurance', 'Accident insurance: '],
+						['Funeral cost insurance', 'Funeral cost insurance: '],
+						['Health insurance', 'Health insurance: '],
+						['Home, liability, car', 'Home, liability and car: '],
+						['Someone who looks after it', 'My insurance broker is ']
+					],
+					forget:
+						'Accident insurance through a bank card, a club or your employer. There is no register your family can search, so the name of the insurer is what counts.',
+					help: 'Tell life and accident insurers early. After a fatal accident, some contracts in Germany ask for a report within 48 hours.'
+				},
+				{
+					id: 'papers',
+					g: 'find',
+					plain: 1,
+					name: 'Will and papers',
+					ask: 'Where are your will and your important papers?',
+					chips: [
+						['Will', 'My will is '],
+						['No will', 'There is no will.'],
+						['Birth and marriage certificates', 'Birth and marriage certificates are '],
+						['Vehicle and house papers', 'The papers for car and house are '],
+						['Powers of attorney', 'Powers of attorney are ']
+					],
+					forget:
+						'A will that only lies at home is in no register. Nobody finds it unless you say where it is. This page is not a will.',
+					help: 'The undertaker needs identity card, birth and marriage certificates. If you find a will, it has to go to the probate court.'
+				},
+				{
+					id: 'funeral',
+					g: 'find',
+					plain: 1,
+					soon: 1,
+					name: 'Funeral',
+					ask: 'What do you want for your funeral?',
+					chips: [
+						['Burial or cremation', 'I would like '],
+						['Already paid or arranged', 'The funeral is arranged with '],
+						['Existing grave', 'There is a grave at '],
+						['Organ donation', 'Organ donation: '],
+						['Music, words, guests', 'Please play '],
+						['You decide', 'Do it the way that is good for you.']
+					],
+					forget:
+						'A funeral contract that is already paid. And if you do not mind either way, say so: it takes a weight off them.',
+					help: 'This is decided in the first days.'
+				},
+				{
+					id: 'debts',
+					g: 'find',
+					name: 'Debts and money lent',
+					ask: 'Whom do you owe, and who owes you?',
+					chips: [
+						['Loans', 'Loan at '],
+						['I vouch for someone', 'I am guarantor for '],
+						['Someone owes me', 'I lent money to '],
+						['I owe someone', 'I still owe '],
+						['No debts', 'I have no debts.']
+					],
+					forget:
+						'Guarantees and money lent to friends. Almost no checklist asks for it, and only you know.',
+					help: 'Whoever accepts the estate also takes on the debts. In Germany, heirs usually have six weeks to refuse it. Get advice early if you are unsure.'
+				},
+				{
+					id: 'contracts',
+					g: 'find',
+					plain: 1,
+					name: 'Contracts and subscriptions',
+					ask: 'Which contracts would nobody notice?',
+					chips: [
+						['Can be cancelled', 'Cancel: '],
+						['Keep until the end', 'Keep until the very end: '],
+						['Paid once a year', 'Paid once a year: '],
+						['Websites and domains', 'Domain: '],
+						['Clubs', 'Member of '],
+						['Things others in the house use', 'The family also uses ']
+					],
+					forget:
+						'What only exists online or is paid once a year. If your email runs on your own domain, it stops when the domain does.',
+					help: 'Most contracts go on until someone cancels them. Cancel the phone contract and anything the email depends on last.'
+				},
+				{
+					id: 'work',
+					g: 'find',
+					plain: 1,
+					name: 'Work and pension',
+					ask: 'Who pays you, and who has to know?',
+					chips: [
+						['Employer', 'I work at '],
+						['Pension', 'Pension from '],
+						['Company pension', 'Company pension from '],
+						['Clients', 'Clients to tell: '],
+						['Tax adviser', 'My tax adviser is ']
+					],
+					forget: 'A company pension from a job you left long ago.',
+					help: 'Tell the employer and every pension office. In Germany, a widow or widower can ask for an advance on the pension within one month.'
+				},
+				{
+					id: 'home',
+					g: 'know',
+					name: 'Home, pets, people in your care',
+					ask: 'Who or what needs care at once?',
+					chips: [
+						['Pets', 'The pets need '],
+						['Children or relatives', 'Please look after '],
+						['Who has a spare key', 'A spare key is with '],
+						['Alarm', L('Alarm code')],
+						['Heating, plants', 'In the house, please '],
+						['Wi-Fi', L('Wi-Fi password')]
+					],
+					forget: 'Who has a spare key to your home.',
+					help: 'Look after living things first, then lock up.'
+				},
+				{
+					id: 'people',
+					g: 'know',
+					plain: 1,
+					name: 'People',
+					ask: 'Who should hear it, and who can help them?',
+					chips: [
+						['Someone who knows computers', 'For computer questions ask '],
+						['Someone who knows money matters', 'For money questions ask '],
+						['Old friends', 'Please also tell '],
+						['Clubs and online groups', 'Please write a line to ']
+					],
+					forget: 'Friends your family has never met.',
+					help: 'You do not have to do this alone. Ask for help early.'
+				},
+				{
 					id: 'photos',
+					g: 'know',
 					name: 'Photos and files',
 					ask: 'Where are the photos and documents they will want to keep?',
 					chips: [
@@ -520,73 +683,32 @@
 					help: 'Make a copy of what you want to keep before any account is closed.'
 				},
 				{
-					id: 'money',
-					name: 'Money',
-					ask: 'Where do you have money that nobody would find on paper?',
-					chips: [
-						['Banks', 'Accounts at '],
-						['PayPal and similar', 'PayPal is '],
-						['Shares', 'Shares are at '],
-						['Crypto: where the recovery words are', 'The recovery words are ']
-					],
-					forget: 'Naming the bank is enough. Heirs get access from the bank, not with your login.',
-					help: 'Contact the banks directly. Do not make transfers with the login of the person who died.'
-				},
-				{
-					id: 'contracts',
-					plain: 1,
-					name: 'Contracts and subscriptions',
-					ask: 'What keeps costing money, and what must not be cancelled too early?',
-					chips: [
-						['Can be cancelled', 'Cancel: '],
-						['Keep until the end', 'Keep until the very end: '],
-						['Websites and domains', 'Domain: '],
-						['Things others in the house use', 'The family also uses ']
-					],
-					forget:
-						'If your email runs on your own domain, it stops when the domain does. Internet, streaming and smart home may be in your name for everyone.',
-					help: 'Cancel the phone contract and anything the email depends on last.'
-				},
-				{
-					id: 'people',
-					plain: 1,
-					first: 1,
-					name: 'People and papers',
-					ask: 'Who can help them, and where are the important papers?',
-					chips: [
-						['Someone who knows computers', 'For computer questions ask '],
-						['Who should be told', 'Please also tell '],
-						['Will and insurance', 'The will and insurance papers are '],
-						['Power of attorney', 'The power of attorney is '],
-						['Safe', 'The safe is ']
-					],
-					forget:
-						'People outside the family, like online friends or clubs, often never hear about it.',
-					help: 'You do not have to do this alone. Ask for help early.'
-				},
-				{
 					id: 'wishes',
+					g: 'know',
 					plain: 1,
-					first: 1,
 					name: 'Your wishes',
-					ask: 'What should happen to your things, and what only you take care of?',
+					ask: 'What should happen to your things, and what do you want to tell them?',
 					chips: [
 						['Social media', 'Please delete / keep my '],
 						['Please do not read', 'Please do not read '],
-						['Pets', 'The pets need '],
-						['Things I do for others', 'Someone has to take over ']
+						['What to keep, what to sell', 'Please keep '],
+						['Who gets what is dear to me', 'I would like you to have '],
+						['A few personal words', '']
 					],
-					forget: 'Pets, a club, a website for a friend: what would simply stop without you?',
+					forget:
+						'What they are allowed to throw away without a bad conscience. Anything with legal weight belongs in your will.',
 					help: 'Read this before you look through devices and accounts.'
 				},
 				{
 					id: 'other',
+					g: 'know',
 					name: 'Anything else',
-					ask: 'What else would they never find out on their own?',
+					ask: 'What would they never find out on their own?',
 					chips: [
-						['Home Wi-Fi', L('Wi-Fi password')],
-						['Smart home, alarm', 'The alarm is '],
-						['Work or clients', 'For work, please contact ']
+						['What a key is for', 'The key with '],
+						['Hiding places', 'There is something in '],
+						['Things of value', 'Worth something: '],
+						['Things I do for others', 'Someone has to take over ']
 					],
 					forget: 'Go through a normal week: what do you open, unlock or switch on?',
 					help: ''
@@ -606,7 +728,7 @@
 				open: ex ? null : 'phone',
 				t: ex ? { ...SAMPLE } : {},
 				skip: ex ? { other: 1 } : {},
-				plain: {},
+				plain: ex ? { funeral: true } : {},
 				letter: ex
 					? LETTER + '\n\nThe password for this page: ask Jonas or Kim, each of them knows it.'
 					: LETTER,
@@ -626,7 +748,24 @@
 						(c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
 					);
 			const has = (t) => !!(S.t[t.id] || '').trim();
-			const order = () => [...TOPICS.filter((t) => t.first), ...TOPICS.filter((t) => !t.first)];
+			const PHASES = [
+				[
+					'In the first days',
+					'Everything below this part can wait.',
+					['funeral', 'people', 'home', 'papers', 'insurance']
+				],
+				[
+					'When you are ready: devices and accounts',
+					'One after the other. Each one helps with the next.',
+					['wishes', 'phone', 'computer', 'manager', 'email', 'codes']
+				],
+				[
+					'In the following weeks',
+					'Take your time, and get help.',
+					['money', 'work', 'debts', 'contracts', 'photos', 'other']
+				]
+			];
+			const order = () => PHASES.flatMap((p) => p[2]).map((id) => TOPICS.find((t) => t.id === id));
 			const block = (t) => '# ' + t.name + '\n' + S.t[t.id].trim();
 			const stored = () =>
 				order()
@@ -643,7 +782,7 @@
 					p = Math.round((b / limit()) * 100),
 					o = over() > 0;
 				m.className = 'meter' + (o ? ' over' : '');
-				m.innerHTML = `<div>${o ? `<b>Too much for one code.</b> About ${over()} characters have to go.` : `Space in the code: <b>${p}% used</b>, about ${-over()} characters left.`}<div class="bar"><i style="width:${Math.min(100, p)}%"></i></div></div>`;
+				m.innerHTML = `<div>${o ? `<b>Too much for the code.</b> About ${over()} characters have to go.` : `Space: <b>${p}% used</b>, about ${-over()} characters left.`}<div class="bar"><i style="width:${Math.min(100, p)}%"></i></div></div>`;
 			}
 			function topic(t) {
 				const o = S.open === t.id,
@@ -659,27 +798,32 @@
  <div class="lab">Worth mentioning. Tap to add it to your text:</div><div class="chips">${t.chips.map((c, i) => `<button class="chip ${x.includes(c[1].split('\n')[0].trim()) && c[1].trim() ? 'on' : ''}" data-chip="${i}">${c[0]}</button>`).join('')}</div>
  <label class="lab" for="ta">In your own words</label><textarea id="ta" rows="7">${esc(x)}</textarea>
  <div class="tip"><b>Easily forgotten:</b> ${t.forget}</div>
- ${t.plain ? `<label class="where"><input type="checkbox" id="plain" ${S.plain[t.id] ? 'checked' : ''}><span><b>Not secret, print it readable on the paper.</b> Saves space in the code. Anyone who finds the paper can read it.</span></label>` : ''}
+ ${t.plain ? `<label class="where"><input type="checkbox" id="plain" ${S.plain[t.id] ? 'checked' : ''}><span><b>Not secret, print it readable on the paper.</b> Saves space in the code. Anyone who finds the paper can read it.${t.soon ? ' <b>A good idea here:</b> they need this in the first days, maybe before anyone opens the code.' : ''}</span></label>` : ''}
  <div class="acts"><button class="btn" data-act="next">Next topic</button><button class="link" data-act="skip" ${has(t) ? 'hidden' : ''}>I do not need this</button></div></div>`
 						: ''
 				}</div>`;
 			}
+			const GROUPS = [
+				['keys', 'The keys to everything else', 'If you only have ten minutes, do these five.'],
+				[
+					'find',
+					'What they will have to look for',
+					'One sentence each is enough. The name of the bank or insurer helps more than any number.'
+				],
+				['know', 'What only you know', 'Nobody can look these things up.']
+			];
 			const STEPS = ['What they need', 'Your letter', 'Password', 'Print'];
 			function write() {
 				let h = `<ol class="steps">${STEPS.map((s, i) => `<li><button data-step="${i}" ${i === S.step ? 'aria-current="step"' : ''}>${i + 1}. ${s}</button></li>`).join('')}</ol>`;
 				if (S.step === 0) {
 					const n = TOPICS.filter((t) => has(t) || S.skip[t.id]).length;
 					h += `<h1>What would they need without you?</h1><p>Go through the topics one by one. Write as you would explain it to them at the kitchen table. This part is locked with your password.</p><p><b>${n} of ${TOPICS.length}</b> topics looked at.</p>
-  <h2>The keys to everything else</h2><p>If you only have ten minutes, do these five.</p>${TOPICS.filter(
-		(t) => t.core
-	)
-		.map(topic)
-		.join('')}
-  <h2 style="margin-top:2rem">Good to know</h2><p>Without these they would search for a long time.</p>${TOPICS.filter(
-		(t) => !t.core
-	)
-		.map(topic)
-		.join('')}
+${GROUPS.map(
+	([g, h2, p]) =>
+		`<h2 style="margin-top:2rem">${h2}</h2><p>${p}</p>${TOPICS.filter((t) => t.g === g)
+			.map(topic)
+			.join('')}`
+).join('')}
   <div class="acts"><button class="btn" data-step="1">Continue to your letter</button></div>`;
 				}
 				if (S.step === 1)
@@ -704,10 +848,10 @@
 						.slice(0, 3);
 					if (over() > 0)
 						pb.push([
-							`Your notes are about ${over()} characters too long for one code. The longest topics are ${big.map((t) => t.name).join(', ')}. Shorten them, leave out what is in the password manager anyway, or print topics without secrets readable on the paper.`,
+							`Your notes are about ${over()} characters too long for the code. The longest topics are ${big.map((t) => t.name).join(', ')}. Shorten them, leave out what is in the password manager anyway, or print topics without secrets readable on the paper.`,
 							0
 						]);
-					const op = TOPICS.filter((t) => t.core && !has(t) && !S.skip[t.id]);
+					const op = TOPICS.filter((t) => t.g === 'keys' && !has(t) && !S.skip[t.id]);
 					h += `<h1>Print it</h1>${pb.map((p) => `<div class="bad">${p[0]} <button class="link" data-step="${p[1]}">Go there</button></div>`).join('')}${op.length ? `<div class="tip">Still open: ${op.map((t) => t.name).join(', ')}. You can print anyway.</div>` : ''}
   ${paper(pb.length)}<div class="acts"><button class="btn" ${pb.length ? 'disabled' : ''} data-act="noop">Download PDF</button></div>
   <h3 style="margin-top:2rem">After printing</h3><ol><li>Scan the code yourself and enter the password. Only then you know it works.</li><li>Put the paper where they will find it, and tell them it exists.</li><li>Something changed? Scan your own page, choose "Change this page" and print a new one. Destroy the old one.</li></ol>`;
@@ -733,22 +877,26 @@
 					})
 					.join('');
 			}
+			function stopic(t) {
+				const o = S.sopen === t.id;
+				return `<div class="topic"><button data-sopen="${t.id}" aria-expanded="${o}"><span><b>${t.name}</b></span>${S.done[t.id] ? '<span class="st ok">Done ✓</span>' : ''}</button>${o ? `<div class="in">${t.help ? `<div class="help">${t.help}</div>` : ''}<div class="lab">Their words</div><div class="said">${said(S.t[t.id])}</div><div class="acts"><button class="btn" data-act="sdone">Done, next one</button></div></div>` : ''}</div>`;
+			}
 			function survivor() {
 				if (!S.unlocked)
-					return `<h1>We are sorry for your loss.</h1><p>Someone left you notes that help you with their devices and accounts. To read them you need the password they gave you.</p><label class="lab" for="spw">Password</label><input id="spw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="demo"><p style="margin-top:.4rem"><small>It is shown while you type, so you can check it. Capital and small letters matter.</small></p>${S.err ? `<div class="bad">${S.err}</div>` : ''}<div class="acts"><button class="btn" data-act="unlock">Open the notes</button></div><p style="margin-top:1rem"><small>(In this draft every password works, except the word "wrong".)</small></p>`;
+					return `<h1>These notes were left for you.</h1><p>Someone who has died wrote down what you need to know: about devices and accounts, and about everything that has to be settled. To read it, you need the password they gave you.</p><label class="lab" for="spw">Password</label><input id="spw" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="demo"><p style="margin-top:.4rem"><small>It is shown while you type, so you can check it. Capital and small letters matter.</small></p>${S.err ? `<div class="bad">${S.err}</div>` : ''}<div class="acts"><button class="btn" data-act="unlock">Open the notes</button></div><p style="margin-top:1rem"><small>(In this draft every password works, except the word "wrong".)</small></p>`;
 				const ts = order().filter((t) => has(t) && !S.plain[t.id]);
 				if (S.raw)
 					return `<h1>Everything as one text</h1><p>To print or to pass on to someone who helps you.</p><pre>${esc(stored())}</pre><button class="btn alt" data-act="raw">Back to the steps</button>`;
 				if (!ts.length) return '<h1>There are no notes here.</h1>';
 				const n = ts.filter((t) => S.done[t.id]).length;
-				return `<h1>This is what they left you.</h1><p>Take your time. Nothing here has to be done today. The notes are in an order that works well, one after the other.</p>
+				return `<h1>This is what they left you.</h1><p>Only the first part matters in the first days. The rest can wait until you are ready.</p>
  <div class="tip"><b>For now, please do not:</b><ul style="margin:.3rem 0 0"><li>cancel the phone contract. Login codes may be sent to that number.</li><li>reset or give away the phone or computer.</li><li>guess a PIN. Too many wrong tries can lock or erase a device.</li></ul></div>
- <p><b>${n} of ${ts.length}</b> done.</p>${ts
-		.map((t, i) => {
-			const o = S.sopen === t.id;
-			return `<div class="topic"><button data-sopen="${t.id}" aria-expanded="${o}"><span>${i + 1}. <b>${t.name}</b></span>${S.done[t.id] ? '<span class="st ok">Done ✓</span>' : ''}</button>${o ? `<div class="in">${t.help ? `<div class="help">${t.help}</div>` : ''}<div class="lab">Their words</div><div class="said">${said(S.t[t.id])}</div><div class="acts"><button class="btn" data-act="sdone">Done, next one</button></div></div>` : ''}</div>`;
-		})
-		.join('')}
+ <p><b>${n} of ${ts.length}</b> done.</p>${PHASES.map(([h2, p, ids]) => {
+		const l = ts.filter((t) => ids.includes(t.id));
+		return l.length
+			? `<h2 style="margin-top:2rem">${h2}</h2><p>${p}</p>${l.map(stopic).join('')}`
+			: '';
+ }).join('')}
  <div class="acts"><button class="btn alt" data-act="raw">Show everything as one text</button><button class="link" data-act="edit">This is my own page: change this page</button></div>`;
 			}
 			function pwmsg() {
@@ -842,7 +990,7 @@
 					const i = list.findIndex((t) => t.id === cur);
 					return list[i + 1]?.id || null;
 				};
-				const seq = [...TOPICS.filter((t) => t.core), ...TOPICS.filter((t) => !t.core)];
+				const seq = TOPICS;
 				switch (d.act) {
 					case 'example':
 						S = { ...fresh(true), view: S.view };

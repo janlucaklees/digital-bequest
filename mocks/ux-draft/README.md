@@ -1,4 +1,4 @@
-# UX draft 1: structure and guidance
+# UX draft 2: structure and guidance
 
 `index.html` is a clickable, self-contained mock. Open it in a browser. It shows structure, not visual design; all data is made up and nothing is encrypted. No app code uses it.
 
@@ -10,7 +10,7 @@
 
 ## Idea: guided free text
 
-- The secret part is split into 11 topics. Each topic has one free text field, buttons with things worth mentioning, and one reminder of what people forget.
+- The secret part is split into 17 topics in three groups. Each topic has one free text field, buttons with things worth mentioning, and one reminder of what people forget.
 - A button only adds a line starter such as `PIN: ` to the text. Nothing is a mandatory field, so "it only starts with the USB stick" fits as well as a PIN.
 - For the password manager the buttons are products. "1Password" adds address, email, secret key and password; "KeePass" adds file, password and key file.
 - On the survivor's side, short `Label: value` lines are shown large with a copy button. All other lines appear as written.
@@ -22,33 +22,32 @@ Why not pure key-value: "Password manager: xyz" does not say which manager, how 
 
 Writer: topics → letter on the paper → password (both entries compared) → print (blocked while the text is too long). After printing: test it, tell people, replace it when something changes. "This is my own page: change this page" reopens the notes, so an update does not start from zero.
 
-Survivor: password → three things not to do yet → topics in order, one open at a time → everything as one text.
+Survivor: password → three things not to do yet → three parts, one topic open at a time → everything as one text.
 
-Order: people and papers, wishes, phone, computer, password manager, email, login codes, photos, money, contracts, anything else. Wishes come early so that "do not read my diaries" is seen before anyone looks. This order is our proposal; the sources below only give parts of it.
+1. In the first days: funeral, people, home and pets, will and papers, insurance.
+2. When you are ready: wishes, phone, computer, password manager, email, login codes.
+3. In the following weeks: money, work and pension, debts, contracts, photos, anything else.
+
+Wishes come before the devices, so that "do not read my diaries" is seen before anyone looks. The order is our proposal.
 
 ## Catalogue and sources
 
-| Topic                                   | Found in                                                                          |
-| --------------------------------------- | --------------------------------------------------------------------------------- |
-| Phone, SIM and keeping the number alive | [PCWorld], [Verbraucherzentrale] (devices)                                        |
-| Computer, disk password                 | [PCWorld]                                                                         |
-| Password manager                        | [Verbraucherzentrale], [PCWorld], [1Password] (secret key needed on a new device) |
-| Email                                   | [PCWorld], [SwiftProbate]                                                         |
-| Login codes                             | [Verbraucherzentrale], [NTD]                                                      |
-| Photos: copy before closing accounts    | [SwiftProbate], [Verbraucherzentrale]                                             |
-| Money, crypto                           | [Death with Dignity], [NTD]                                                       |
-| Contracts, domains, smart home          | [Verbraucherzentrale], [SwiftProbate], [NTD]                                      |
-| People, will, power of attorney         | [Verbraucherzentrale], [NTD]                                                      |
-| Wishes, social media, pets              | [PCWorld], [Verbraucherzentrale]                                                  |
+Draft 2 follows a comparison of 18 checklists for the bereaved: [research entry](../../docs/research/after-a-death-what-relatives-need/FINDINGS.md). It changed:
 
-Our own additions: SIM PIN after a restart, something needed to start the computer, home Wi-Fi, "do not guess PINs".
+- New: insurance, funeral, debts and money lent, work and pension, home and pets. "People and papers" became two topics.
+- Banks and insurers need one sentence. Relatives mostly lack the name; with it they can ask for the rest.
+- Funeral wishes are needed in the first days, so the app suggests printing them readable.
+- "Nothing here has to be done today" is gone. It was wrong: some accident insurance contracts ask for a report within 48 hours.
+- Deadlines in the texts are German law and say so. Other countries need their own.
 
-[Verbraucherzentrale]: https://www.verbraucherzentrale.de/wissen/digitale-welt/datenschutz/digitale-vorsorge-digitaler-nachlass-was-passiert-mit-meinen-daten-12002
-[PCWorld]: https://www.pcworld.com/article/3260417/my-friend-died-suddenly-i-wish-hed-taken-these-4-steps-for-digital-estate-planning.html
-[SwiftProbate]: https://www.swiftprobate.com/blog/email-password-manager-cloud-photos-after-death
-[NTD]: https://www.ntd.com/the-digital-estate-you-forgot-to-plan-for-a-checklist-before-your-family-gets-locked-out_1152758.html
-[Death with Dignity]: https://deathwithdignity.org/resources/life-file-digital-estate-planning/
-[1Password]: https://support.1password.com/secret-key/
+Device topics come from the sources below. Our own additions: SIM PIN after a restart, something needed to start the computer, home Wi-Fi, "do not guess PINs", accident cover through a bank card, club or employer.
+
+- Verbraucherzentrale: https://www.verbraucherzentrale.de/wissen/digitale-welt/datenschutz/digitale-vorsorge-digitaler-nachlass-was-passiert-mit-meinen-daten-12002
+- PCWorld: https://www.pcworld.com/article/3260417/my-friend-died-suddenly-i-wish-hed-taken-these-4-steps-for-digital-estate-planning.html
+- SwiftProbate: https://www.swiftprobate.com/blog/email-password-manager-cloud-photos-after-death
+- NTD: https://www.ntd.com/the-digital-estate-you-forgot-to-plan-for-a-checklist-before-your-family-gets-locked-out_1152758.html
+- Death with Dignity: https://deathwithdignity.org/resources/life-file-digital-estate-planning/
+- 1Password: https://support.1password.com/secret-key/
 
 ## Space
 
@@ -67,5 +66,6 @@ Measured with the app's own `encodeMessage` and `qrcode`, live URL included. Tex
 | M                | 1551                        |
 | L                | 1967                        |
 
-The full example does not fit at the current level. A usable target is 2000 bytes or more.
-Compressing the text before encryption (deflate) brings the full example to 933 bytes in English and 1076 in German.
+The filled-in example of draft 2 has 2383 bytes in English with the funeral printed on the paper; German was not measured and will be longer. It does not fit today. The mock can switch between today's limit (815), roughly one full code (2700) and several codes (5000). The last two are converted from word counts in the storage thread's report (branch `claude/storage-report-a780a0`) and are rough.
+
+Compressing the text before encryption (deflate) brought the draft 1 example to 933 bytes in English and 1076 in German.
