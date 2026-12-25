@@ -22,6 +22,12 @@ sources:
   - id: bitwarden-kdf
     url: "https://bitwarden.com/help/kdf-algorithms/"
     fetched: 2026-12-25
+  - id: bitwarden-encryption
+    url: https://bitwarden.com/help/what-encryption-is-used/
+    fetched: 2026-12-25
+  - id: 1password-secure-items
+    url: https://agilebits.github.io/security-design/secureItems.html
+    fetched: 2026-12-25
   - id: 1password-security-design
     url: "https://agilebits.github.io/security-design/deepKeys.html"
     fetched: 2026-12-25
@@ -168,8 +174,8 @@ sources:
 |---|---|---|---|
 | KeePass (KDBX 4) | Argon2d in code defaults: 2 iterations, 64 MB, parallelism 2; a "1 Second Delay" button tunes the count | HMAC-SHA-256 over header and ciphertext blocks is part of KDBX 4; ChaCha20 selectable | [@keepass-argon2-source; @keepass-kdbx4; @keepass-security] |
 | KeePassXC (develop) | New databases: Argon2d, 64 MiB (1<<16 KiB), parallelism up to 4, base rounds 10, then auto-benchmarked to 1000 ms | AES-256 by default | [@keepassxc-source] |
-| Bitwarden | PBKDF2-SHA256 600,000 (default). Argon2id option: memory 32, iterations 6, parallelism 4 | not checked | [@bitwarden-kdf] |
-| 1Password | PBKDF2-HMAC-SHA256, 650,000 iterations, combined with a device-held Secret Key | not checked | [@1password-security-design] |
+| Bitwarden | PBKDF2-SHA256 600,000 (default). Argon2id option: memory 32, iterations 6, parallelism 4 | AES-256-CBC with HMAC-SHA256 | [@bitwarden-kdf; @bitwarden-encryption] |
+| 1Password | PBKDF2-HMAC-SHA256, 650,000 iterations, combined with a device-held Secret Key | AES-256-GCM | [@1password-security-design; @1password-secure-items] |
 | age (passphrase) | scrypt N=2^18, r=8, p=1, 16-byte salt; "1s on a modern machine"; decryption accepts up to 2^22 by default | ChaCha20-Poly1305 with an all-zero 12-byte nonce wraps the file key | [@age-spec; @age-scrypt-source] |
 
 Bitwarden's current English page says 32/6/4, while search excerpts of older Bitwarden material still show 64 MiB/3/4, so older articles are out of date [@bitwarden-kdf]. Bitwarden's 2026.2.1 release raised its minimum PBKDF2 count to 600,000 [@bitwarden-kdf].

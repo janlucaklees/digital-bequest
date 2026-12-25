@@ -25,3 +25,13 @@ Laptop: AMD Ryzen 7 7840U, Linux. App at commit `f22d993`, served locally only.
 | Recommended format: 3,000 wrong passwords and one tampered text | None accepted |
 
 Link format of each published build: `?cipher=` in `08a876c`, `063cfcd`, `bf33dce`, `2da5aa3`, `ee70295`; `?c=` from `96a1474` (21 November 2022) on.
+
+| Repository check | Result |
+|---|---|
+| `bun audit` | 73 known problems: 4 critical, 34 high, 24 moderate, 11 low |
+| Jest | Configuration error on Node 20.18.1, 22.12.0 and 26.15.1 |
+| `bun test src` | 3 of 3 pass |
+| Branch protection on `master` | None |
+| Forks | 0 |
+
+QR version at level H, today / recommended: 50 characters 13 / 13, 200 characters 20 / 20, 400 characters 29 / 28, 800 characters 40 / 39. Can vary by one version with the random data.
