@@ -2,8 +2,16 @@ import { deflateSync, inflateSync } from 'fflate';
 
 export type Topic = { title: string; text: string };
 
-/** One readable stretch of the letter. `missingBefore` marks a gap where a code was not scanned. */
-export type Piece = { title: string; text: string; continued: boolean; missingBefore: boolean };
+/** One readable stretch of the letter, with the gaps where a code was not scanned. */
+export type Piece = {
+	title: string;
+	text: string;
+	continued: boolean;
+	/** The topic began in a missing code, or went on there. */
+	missingBefore: boolean;
+	/** The next code is missing. Whether the topic went on there, nobody can know. */
+	missingAfter: boolean;
+};
 
 export type CodeHeader = { version: number; letterId: string; index: number; count: number };
 
@@ -304,10 +312,18 @@ function join(opened: Map<number, Section[]>, count: number): Piece[] {
 		}
 		for (const section of sections) {
 			const previous = pieces.at(-1);
-			if (section.continued && previous && !missing) previous.text += section.text;
-			else pieces.push({ ...section, missingBefore: missing });
+			if (section.continued && previous && !missing) {
+				previous.text += section.text;
+				continue;
+			}
+			const goesOn = section.continued && previous?.title === section.title;
+			if (missing && previous && !goesOn) previous.missingAfter = true;
+			const missingBefore = missing && section.continued;
+			pieces.push({ ...section, missingBefore, missingAfter: false });
 			missing = false;
 		}
 	}
+	const last = pieces.at(-1);
+	if (missing && last) last.missingAfter = true;
 	return pieces;
 }

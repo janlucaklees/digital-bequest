@@ -11,7 +11,13 @@ import {
 	untrack
 } from 'solid-js';
 import { codesIn, type Collection } from '../lib/letter/collection';
-import { LetterReader, markOf, type OpenedLetter } from '../lib/letter/letter';
+import {
+	LetterReader,
+	markOf,
+	readHeader,
+	type CodeHeader,
+	type OpenedLetter
+} from '../lib/letter/letter';
 import { m } from '../paraglide/messages.js';
 import { TextButton } from '../ui/elements';
 import { toDraft, type Draft } from '../write/draft';
@@ -32,6 +38,7 @@ export function ReadPage(props: {
 }): JSX.Element {
 	// Never changes: another letter means another page.
 	const collection = untrack(() => props.collection);
+	const isOwn = ({ letterId }: CodeHeader): boolean => letterId === collection.letterId;
 	const reader = new LetterReader();
 	let password = '';
 
@@ -51,11 +58,25 @@ export function ReadPage(props: {
 		)
 	);
 
+	const [hasFailed, setHasFailed] = createSignal(false);
+	// The codes seen since everything is being scanned once more. Otherwise all of them would count as
+	// found from the start, and the page would go straight back to the password.
+	const [seenAgain, setSeenAgain] = createSignal<number[] | null>(null);
+	const markSeen = (scanned: string[]): void => {
+		const own = scanned.map((code) => readHeader(code)!).filter(isOwn);
+		setSeenAgain((seen) => {
+			const added = own.map(({ index }) => index).filter((index) => !seen?.includes(index));
+			return seen && added.length > 0 ? [...seen, ...added] : seen;
+		});
+	};
+
 	const states = createMemo((): CodeState[] => {
 		const damaged = opened()?.damaged ?? [];
+		const again = seenAgain();
 		codes();
 		return Array.from({ length: collection.count }, (_, position) => {
 			const index = position + 1;
+			if (again) return again.includes(index) ? 'found' : 'missing';
 			if (damaged.includes(index)) return 'damaged';
 			return collection.has(index) ? 'found' : 'missing';
 		});
@@ -66,11 +87,20 @@ export function ReadPage(props: {
 		return opened() ? 'guide' : 'password';
 	};
 
+	const collectAgain = (): void => {
+		if (isComplete()) setSeenAgain([]);
+		setIsCollecting(true);
+	};
+	const finishCollecting = (): void => {
+		setIsCollecting(false);
+		setSeenAgain(null);
+	};
+
 	createEffect(
 		() => isCollecting() && isComplete(),
 		(isFinished) => {
 			if (!isFinished) return;
-			const timer = setTimeout(() => setIsCollecting(false), PAUSE_AFTER_LAST_CODE);
+			const timer = setTimeout(finishCollecting, PAUSE_AFTER_LAST_CODE);
 			return () => clearTimeout(timer);
 		}
 	);
@@ -94,8 +124,9 @@ export function ReadPage(props: {
 	};
 	const unlock = async (entered: string): Promise<(() => string) | null> => {
 		password = entered;
-		if (await open()) return null;
-		return collection.codes.length > 1 ? m.read_wrong : m.read_wrong_or_damaged;
+		const isOpen = await open();
+		setHasFailed(!isOpen);
+		return isOpen ? null : m.read_wrong_or_damaged;
 	};
 
 	/** Takes over scanned codes and says what was wrong with them, if anything. */
@@ -104,6 +135,7 @@ export function ReadPage(props: {
 		if (scanned.length === 0) return m.collect_unknown;
 		const { added, changed, foreign } = collection.add(scanned);
 		if (changed) showCollection();
+		markSeen(scanned);
 		if (added > 0) {
 			navigator.vibrate?.(60);
 			if (opened()) void open();
@@ -122,7 +154,9 @@ export function ReadPage(props: {
 		collection.onNews = (news) => {
 			// This tab must not keep the text either.
 			if (news === 'forgotten') return location.reload();
+			const known = codes();
 			showCollection();
+			markSeen(collection.codes.filter((code) => !known.includes(code)));
 			if (opened()) void open();
 		};
 		// Codes may have arrived while the page was being built.
@@ -145,20 +179,22 @@ export function ReadPage(props: {
 						states={states()}
 						isStored={isStored()}
 						onRead={take}
-						onContinue={() => setIsCollecting(false)}
+						onContinue={finishCollecting}
 					/>
 				</Match>
 				<Match when={stage() === 'password'}>
 					<PasswordForm action={m.read_open()} unlock={unlock} />
-					<Show when={!isComplete()}>
-						<TextButton onClick={() => setIsCollecting(true)}>{m.read_scan_more()}</TextButton>
+					<Show when={!isComplete() || hasFailed()}>
+						<TextButton onClick={collectAgain}>
+							{isComplete() ? m.read_scan_again() : m.read_scan_more()}
+						</TextButton>
 					</Show>
 				</Match>
 				<Match when={stage() === 'guide' && opened()}>
 					{(letter) => (
 						<Guide
 							letter={letter()}
-							onScanMore={() => setIsCollecting(true)}
+							onScanMore={collectAgain}
 							onChange={() => props.onChange(toDraft(letter().pieces, password))}
 							onForget={forget}
 						/>

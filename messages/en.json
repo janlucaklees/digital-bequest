@@ -43,11 +43,13 @@
 	"guide_copied": "Copied",
 	"guide_space_before": "There is a space before this value.",
 	"guide_space_after": "There is a space after this value.",
-	"guide_space_hint": "It may be there by mistake. If the value does not fit, try it with the space.",
+	"guide_space_hint": "If the value does not fit, try it with the space.",
 	"guide_copy_exact": "Copy with the space",
 	"guide_all": "Show everything as one text",
 	"guide_all_title": "Everything as one text",
 	"guide_all_intro": "To print or to pass on to someone who helps you.",
+	"guide_all_incomplete": "These notes are not complete, because codes are missing or damaged. Whole topics may be missing, too.",
+	"guide_all_note": "[Note from the app: {text}]",
 	"guide_back": "Back to the steps",
 	"guide_none": "There are no notes here.",
 	"guide_change": "This is my own page: change this page",
@@ -123,8 +125,10 @@
 	"read_opening": "Opening the notes. This takes a few seconds.",
 	"read_failed": "This browser could not open the notes. Please try another browser or phone.",
 	"read_gap": "A part is missing here, because a code is missing or damaged.",
+	"read_gap_after": "Something more may be missing here, because a code is missing or damaged.",
 	"read_missing": "Not all codes are here, so parts are missing.",
 	"read_scan_more": "Scan the missing codes",
+	"read_scan_again": "Scan the paper once more",
 	"read_forget": "Finished: remove the notes from this device",
 	"read_damaged_link": "This code or link is damaged. Please scan the code on the paper once more.",
 	"read_expired": "The scanned codes are no longer stored here. Please scan them from the paper again.",
@@ -377,5 +381,5 @@
 	"password_show": "Show the password",
 	"password_hide": "Hide the password",
 	"password_save": "Whoever receives the paper has to have this password, best in their own password manager. If it is only on your devices, they cannot get at it.",
-	"read_wrong_or_damaged": "This password does not fit. Check capital and small letters. If it is right, the code may be damaged: scan another one."
+	"read_wrong_or_damaged": "This password does not fit. Check capital and small letters. If you are sure that it is right, a code may be damaged: please scan the paper once more."
 }

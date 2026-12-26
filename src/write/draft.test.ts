@@ -3,7 +3,12 @@ import type { Piece, Topic } from '../lib/letter/letter';
 import { comesBackWhole, emptyDraft, toDraft, toLetter, type Draft } from './draft';
 
 const asPieces = (letter: Topic[]): Piece[] =>
-	letter.map((topic) => ({ ...topic, continued: false, missingBefore: false }));
+	letter.map((topic) => ({
+		...topic,
+		continued: false,
+		missingBefore: false,
+		missingAfter: false
+	}));
 
 describe('draft', () => {
 	it('should come back complete when the author changes the notes later.', () => {

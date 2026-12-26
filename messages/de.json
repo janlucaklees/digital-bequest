@@ -43,11 +43,13 @@
 	"guide_copied": "Kopiert",
 	"guide_space_before": "Vor diesem Wert steht noch ein Leerzeichen.",
 	"guide_space_after": "Nach diesem Wert steht noch ein Leerzeichen.",
-	"guide_space_hint": "Das kann ein Versehen sein. Wenn der Wert so nicht passt, versuchen Sie es mit dem Leerzeichen.",
+	"guide_space_hint": "Wenn der Wert so nicht passt, versuchen Sie es mit dem Leerzeichen.",
 	"guide_copy_exact": "Mit Leerzeichen kopieren",
 	"guide_all": "Alles als einen Text zeigen",
 	"guide_all_title": "Alles als ein Text",
 	"guide_all_intro": "Zum Drucken oder zum Weitergeben an jemanden, der Ihnen hilft.",
+	"guide_all_incomplete": "Diese Notizen sind nicht vollständig, weil Codes fehlen oder beschädigt sind. Auch ganze Themen können fehlen.",
+	"guide_all_note": "[Hinweis der App: {text}]",
 	"guide_back": "Zurück zu den Schritten",
 	"guide_none": "Hier sind keine Notizen.",
 	"guide_change": "Das ist mein eigenes Blatt: Dieses Blatt ändern",
@@ -123,8 +125,10 @@
 	"read_opening": "Die Notizen werden geöffnet. Das dauert ein paar Sekunden.",
 	"read_failed": "Dieser Browser konnte die Notizen nicht öffnen. Bitte einen anderen Browser oder ein anderes Handy verwenden.",
 	"read_gap": "Hier fehlt ein Teil, weil ein Code fehlt oder beschädigt ist.",
+	"read_gap_after": "Hier kann noch etwas fehlen, weil ein Code fehlt oder beschädigt ist.",
 	"read_missing": "Es sind nicht alle Codes da, deshalb fehlen Teile.",
 	"read_scan_more": "Die fehlenden Codes scannen",
+	"read_scan_again": "Das Papier noch einmal scannen",
 	"read_forget": "Fertig: Notizen von diesem Gerät entfernen",
 	"read_damaged_link": "Dieser Code oder Link ist beschädigt. Bitte scannen Sie den Code auf dem Papier noch einmal.",
 	"read_expired": "Die gescannten Codes sind hier nicht mehr gespeichert. Bitte scannen Sie sie noch einmal vom Papier.",
@@ -377,5 +381,5 @@
 	"password_show": "Passwort anzeigen",
 	"password_hide": "Passwort verbergen",
 	"password_save": "Wer das Papier bekommt, muss dieses Passwort bei sich haben, am besten im eigenen Passwortmanager. Liegt es nur auf deinen Geräten, kommen sie nicht daran.",
-	"read_wrong_or_damaged": "Dieses Passwort passt nicht. Bitte Groß- und Kleinschreibung prüfen. Wenn es stimmt, ist vielleicht der Code beschädigt: Dann bitte einen anderen scannen."
+	"read_wrong_or_damaged": "Dieses Passwort passt nicht. Bitte Groß- und Kleinschreibung prüfen. Wenn es sicher stimmt, ist vielleicht ein Code beschädigt: Dann scannen Sie das Papier bitte noch einmal."
 }

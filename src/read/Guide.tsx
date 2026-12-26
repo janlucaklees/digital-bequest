@@ -79,10 +79,20 @@ export function Guide(props: {
 		scrollToTop(buttonId(next));
 		document.getElementById(buttonId(next))?.focus({ preventScroll: true });
 	};
-	const asOneText = (): string =>
-		steps()
-			.map((entry) => `${titleOf(entry)}\n${entry.pieces.map(({ text }) => text).join('\n…\n')}`)
-			.join('\n\n');
+	// This text gets printed and passed on without the page around it, so it has to say itself what is missing.
+	const asOneText = (): string => {
+		const note = (text: string): string => m.guide_all_note({ text });
+		const textOf = (piece: Piece): string[] => [
+			...(piece.missingBefore ? [note(m.read_gap())] : []),
+			piece.text,
+			...(piece.missingAfter ? [note(m.read_gap_after())] : [])
+		];
+		const topics = steps().map((entry) =>
+			[titleOf(entry), ...entry.pieces.flatMap(textOf)].join('\n')
+		);
+		const isComplete = props.letter.missing.length === 0;
+		return [...(isComplete ? [] : [note(m.guide_all_incomplete())]), ...topics].join('\n\n');
+	};
 
 	return (
 		<>
@@ -166,6 +176,9 @@ function Step(props: { entry: Entry; onDone: () => void }): JSX.Element {
 							<Note>{m.read_gap()}</Note>
 						</Show>
 						<Words text={piece.text} />
+						<Show when={piece.missingAfter}>
+							<Note>{m.read_gap_after()}</Note>
+						</Show>
 					</>
 				)}
 			</For>
