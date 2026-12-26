@@ -116,6 +116,8 @@
 	"collect_no_code": "Auf diesem Foto wurde kein Code gefunden.",
 	"collect_reading": "Das Foto wird gelesen.",
 	"collect_no_camera": "Die Kamera lässt sich hier nicht benutzen. Sie können auch jeden Code mit der normalen Kamera Ihres Handys scannen. Sie werden auf dieser Seite gesammelt.",
+	"collect_no_camera_photos": "Die Kamera lässt sich hier nicht benutzen. Sie können die Codes fotografieren und die Fotos hier nacheinander auswählen.",
+	"collect_not_stored": "Dieser Browser merkt sich die Codes nicht. Bitte sammeln Sie alle Codes auf dieser einen Seite, mit der Kamera hier oder mit Fotos, und lassen Sie die Seite so lange offen.",
 	"read_opening": "Die Notizen werden geöffnet. Das dauert ein paar Sekunden.",
 	"read_failed": "Dieser Browser konnte die Notizen nicht öffnen. Bitte einen anderen Browser oder ein anderes Handy verwenden.",
 	"read_gap": "Hier fehlt ein Teil, weil ein Code fehlt oder beschädigt ist.",

@@ -10,7 +10,7 @@ import {
 	Switch,
 	untrack
 } from 'solid-js';
-import { codesIn, isCollectionChange, type Collection } from '../lib/letter/collection';
+import { codesIn, type Collection } from '../lib/letter/collection';
 import { LetterReader, markOf, type OpenedLetter } from '../lib/letter/letter';
 import { m } from '../paraglide/messages.js';
 import { TextButton } from '../ui/elements';
@@ -35,7 +35,15 @@ export function ReadPage(props: {
 	const reader = new LetterReader();
 	let password = '';
 
-	const [codes, setCodes] = createSignal([...collection.codes]);
+	const [codes, setCodes] = createSignal(collection.codes);
+	const [otherLetters, setOtherLetters] = createSignal(collection.otherLetters);
+	const [isStored, setIsStored] = createSignal(collection.stored);
+	// The collection itself is not reactive.
+	const showCollection = (): void => {
+		setCodes(collection.codes);
+		setOtherLetters(collection.otherLetters);
+		setIsStored(collection.stored);
+	};
 	const [opened, setOpened] = createSignal<OpenedLetter | null>(null);
 	const [isCollecting, setIsCollecting] = createSignal(
 		Array.from({ length: collection.count }, (_, position) => position + 1).some(
@@ -77,7 +85,7 @@ export function ReadPage(props: {
 		let letter: OpenedLetter | null;
 		// Codes can arrive while the password is being worked on. Then it opens once more.
 		do {
-			const current = [...collection.codes];
+			const current = collection.codes;
 			used = current.join('.');
 			letter = await reader.open(current, password);
 		} while (letter && used !== collection.codes.join('.'));
@@ -94,10 +102,10 @@ export function ReadPage(props: {
 	const take = (texts: string[]): (() => string) | null => {
 		const scanned = texts.flatMap(codesIn);
 		if (scanned.length === 0) return m.collect_unknown;
-		const { added, foreign } = collection.add(scanned);
+		const { added, changed, foreign } = collection.add(scanned);
+		if (changed) showCollection();
 		if (added > 0) {
 			navigator.vibrate?.(60);
-			setCodes([...collection.codes]);
 			if (opened()) void open();
 		}
 		const mark = markOf(collection.letterId);
@@ -111,16 +119,17 @@ export function ReadPage(props: {
 
 	// Someone who scans with the normal camera gets a new tab for every code.
 	onSettled(() => {
-		const follow = (event: StorageEvent): void => {
-			if (!isCollectionChange(event)) return;
-			collection.reload();
-			// Forgotten in another tab: this one must not keep the text either.
-			if (collection.codes.length === 0) return location.reload();
-			setCodes([...collection.codes]);
+		collection.onNews = (news) => {
+			// This tab must not keep the text either.
+			if (news === 'forgotten') return location.reload();
+			showCollection();
 			if (opened()) void open();
 		};
-		addEventListener('storage', follow);
-		return () => removeEventListener('storage', follow);
+		// Codes may have arrived while the page was being built.
+		showCollection();
+		return () => {
+			collection.onNews = null;
+		};
 	});
 
 	const title = (): string =>
@@ -134,6 +143,7 @@ export function ReadPage(props: {
 				<Match when={stage() === 'collect'}>
 					<CodeCollector
 						states={states()}
+						isStored={isStored()}
 						onRead={take}
 						onContinue={() => setIsCollecting(false)}
 					/>
@@ -156,11 +166,12 @@ export function ReadPage(props: {
 				</Match>
 			</Switch>
 			<Show when={stage() !== 'guide'}>
-				<For each={collection.otherLetters}>
+				<For each={otherLetters()}>
 					{(id) => (
 						<TextButton
 							onClick={() => {
-								location.hash = `open=${id}`;
+								// With its codes, because they are only on this page when nothing can be stored.
+								location.hash = collection.codesOf(id).join('.');
 							}}
 						>
 							{m.read_other()} ({markOf(id)})

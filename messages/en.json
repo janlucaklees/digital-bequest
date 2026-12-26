@@ -116,6 +116,8 @@
 	"collect_no_code": "No code was found in this photo.",
 	"collect_reading": "Reading the photo.",
 	"collect_no_camera": "The camera cannot be used here. You can also scan every code with the normal camera of your phone. They are collected on this page.",
+	"collect_no_camera_photos": "The camera cannot be used here. You can take photos of the codes and choose them here one after the other.",
+	"collect_not_stored": "This browser does not remember the codes. Please collect all codes on this one page, with the camera here or with photos, and keep the page open until then.",
 	"read_opening": "Opening the notes. This takes a few seconds.",
 	"read_failed": "This browser could not open the notes. Please try another browser or phone.",
 	"read_gap": "A part is missing here, because a code is missing or damaged.",

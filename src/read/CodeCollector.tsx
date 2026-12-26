@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, onSettled, Show } from 'solid-js';
 import { m } from '../paraglide/messages.js';
-import { PrimaryButton, TextButton } from '../ui/elements';
+import { Note, PrimaryButton, TextButton } from '../ui/elements';
 
 export type CodeState = 'found' | 'missing' | 'damaged';
 type Message = () => string;
@@ -10,6 +10,8 @@ type Camera = 'starting' | 'on' | 'refused';
 /** Collects the codes of a paper with the camera or from photos, in any order. */
 export function CodeCollector(props: {
 	states: CodeState[];
+	/** Whether codes from other tabs arrive here. */
+	isStored: boolean;
 	/** Takes what was read and says what is wrong with it, if anything. */
 	onRead: (texts: string[]) => Message | null;
 	onContinue: () => void;
@@ -46,7 +48,7 @@ export function CodeCollector(props: {
 			if (own !== turn) return;
 			console.warn(error);
 			setCamera('refused');
-			say(m.collect_no_camera);
+			say(() => (props.isStored ? m.collect_no_camera() : m.collect_no_camera_photos()));
 		}
 	};
 	// The camera runs exactly while this part of the page is there and visible.
@@ -78,6 +80,9 @@ export function CodeCollector(props: {
 
 	return (
 		<>
+			<Show when={!props.isStored}>
+				<Note>{m.collect_not_stored()}</Note>
+			</Show>
 			<div class="mt-4 mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
 				<p class="text-[1.15rem] font-semibold" role="status">
 					{m.collect_progress({ found: found(), count: props.states.length })}
