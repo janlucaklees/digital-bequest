@@ -29,7 +29,7 @@ test('the notes of a single code open step by step', async ({ page, context }) =
 
 	const phone = await context.newPage();
 	await phone.goto(`./#${codes[0]}`);
-	await expect(phone.getByText('Lass deine Liebsten')).toHaveCount(0);
+	await expect(phone.getByText('Damit deine Liebsten')).toHaveCount(0);
 	await unlock(phone, 'ein falsches Passwort');
 	await expect(phone.getByRole('alert')).toContainText('passt nicht');
 	await unlock(phone);

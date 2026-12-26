@@ -18,3 +18,10 @@ export const languageNames: Record<Locale, string> = {
 	en: 'English',
 	ja: '日本語'
 };
+
+/** For narrow screens. Japanese stays written out: it is short, and Latin letters would hide it. */
+export const shortLanguageNames: Record<Locale, string> = {
+	de: 'DE',
+	en: 'EN',
+	ja: '日本語'
+};
