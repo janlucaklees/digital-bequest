@@ -1,6 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
-import { languageNames, locale, switchLocale } from '../i18n/locale';
+import { languageNames, locale, shortLanguageNames, switchLocale } from '../i18n/locale';
 import { m } from '../paraglide/messages.js';
 import { locales } from '../paraglide/runtime.js';
 
@@ -25,8 +25,8 @@ export function LanguageSwitcher(): JSX.Element {
 						onClick={() => switchLocale(option)}
 					>
 						{/* On a phone the full names would reach the cross. */}
-						<span class="uppercase sm:hidden" aria-hidden="true">
-							{option}
+						<span class="sm:hidden" aria-hidden="true">
+							{shortLanguageNames[option]}
 						</span>
 						<span class="hidden sm:inline">{languageNames[option]}</span>
 					</button>
