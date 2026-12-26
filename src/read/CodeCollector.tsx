@@ -5,7 +5,14 @@ import { Note, PrimaryButton, TextButton } from '../ui/elements';
 
 export type CodeState = 'found' | 'missing' | 'damaged';
 type Message = () => string;
-type Camera = 'starting' | 'on' | 'refused';
+type Camera = 'loading' | 'starting' | 'on' | 'off';
+
+/** The scanner comes in two files, and a bad connection can lose each of them. */
+async function loadScanner(): Promise<typeof import('../lib/letter/scanner')> {
+	const scanner = await import('../lib/letter/scanner');
+	await scanner.loadReader();
+	return scanner;
+}
 
 /** Collects the codes of a paper with the camera or from photos, in any order. */
 export function CodeCollector(props: {
@@ -18,7 +25,7 @@ export function CodeCollector(props: {
 }): JSX.Element {
 	let video!: HTMLVideoElement;
 	let photo!: HTMLInputElement;
-	const [camera, setCamera] = createSignal<Camera>('starting');
+	const [camera, setCamera] = createSignal<Camera>('loading');
 	const [message, setMessage] = createSignal<{ text: Message } | null>(null);
 	const say = (text: Message | null): void => {
 		setMessage(text && { text });
@@ -36,19 +43,28 @@ export function CodeCollector(props: {
 		endCamera();
 		if (document.hidden) return;
 		const own = turn;
+		const isWanted = (): boolean => own === turn;
+		const fail = (error: unknown, text: Message): void => {
+			if (!isWanted()) return;
+			console.warn(error);
+			setCamera('off');
+			say(text);
+		};
+		setCamera('loading');
+		const scanner = await loadScanner().catch((error: unknown) => {
+			fail(error, m.collect_not_loaded);
+			return null;
+		});
+		if (!scanner || !isWanted()) return;
 		setCamera('starting');
 		try {
-			const { startCamera } = await import('../lib/letter/scanner');
-			const stop = await startCamera(video, (texts) => say(props.onRead(texts)));
-			if (own !== turn) return stop();
+			const stop = await scanner.startCamera(video, isWanted, (texts) => say(props.onRead(texts)));
+			if (!isWanted()) return stop();
 			stopCamera = stop;
 			setCamera('on');
 			say(null);
 		} catch (error) {
-			if (own !== turn) return;
-			console.warn(error);
-			setCamera('refused');
-			say(() => (props.isStored ? m.collect_no_camera() : m.collect_no_camera_photos()));
+			fail(error, () => (props.isStored ? m.collect_no_camera() : m.collect_no_camera_photos()));
 		}
 	};
 	// The camera runs exactly while this part of the page is there and visible.
@@ -65,11 +81,12 @@ export function CodeCollector(props: {
 	const readPhotoOf = async (file: File | undefined): Promise<void> => {
 		if (!file) return;
 		say(m.collect_reading);
-		const texts = await import('../lib/letter/scanner')
-			.then(({ readPhoto }) => readPhoto(file))
-			.catch(() => []);
+		const scanner = await loadScanner().catch(() => null);
+		const texts = await scanner?.readPhoto(file);
 		photo.value = '';
-		say(texts.length > 0 ? props.onRead(texts) : m.collect_no_code);
+		if (!scanner) say(m.collect_not_loaded);
+		else if (!texts) say(m.collect_no_photo);
+		else say(texts.length > 0 ? props.onRead(texts) : m.collect_no_code);
 	};
 
 	const found = (): number => props.states.filter((state) => state === 'found').length;
@@ -109,10 +126,12 @@ export function CodeCollector(props: {
 			<div
 				class={[
 					'relative grid h-[min(calc(100vw-40px),48svh)] place-items-center overflow-hidden border-2 border-black',
-					{ hidden: camera() === 'refused' }
+					{ hidden: camera() === 'off' }
 				]}
 			>
-				<p class="p-5 text-center">{m.collect_allow()}</p>
+				<p class="p-5 text-center">
+					{camera() === 'loading' ? m.app_loading() : m.collect_allow()}
+				</p>
 				<video
 					ref={(element) => (video = element)}
 					class={['absolute inset-0 size-full object-cover', { invisible: camera() !== 'on' }]}
@@ -123,7 +142,7 @@ export function CodeCollector(props: {
 			<p role="status" class="mt-4 empty:hidden">
 				{message()?.text()}
 			</p>
-			<Show when={camera() === 'refused'}>
+			<Show when={camera() === 'off'}>
 				<PrimaryButton onClick={() => void film()}>{m.collect_camera()}</PrimaryButton>
 			</Show>
 			<input

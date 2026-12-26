@@ -114,6 +114,8 @@
 	"collect_foreign": "Dieser Code gehört zu anderen Notizen, vielleicht zu einem älteren Blatt. Sie sammeln gerade die Codes von Brief {mark}.",
 	"collect_unknown": "Dieser Code gehört nicht zu diesen Notizen.",
 	"collect_no_code": "Auf diesem Foto wurde kein Code gefunden.",
+	"collect_no_photo": "Diese Datei lässt sich nicht als Foto öffnen. Bitte versuchen Sie es mit einem anderen Foto.",
+	"collect_not_loaded": "Der Scanner konnte nicht geladen werden. Am Papier liegt es nicht. Bitte prüfen Sie die Internetverbindung und versuchen Sie es dann noch einmal.",
 	"collect_reading": "Das Foto wird gelesen.",
 	"collect_no_camera": "Die Kamera lässt sich hier nicht benutzen. Sie können auch jeden Code mit der normalen Kamera Ihres Handys scannen. Sie werden auf dieser Seite gesammelt.",
 	"collect_no_camera_photos": "Die Kamera lässt sich hier nicht benutzen. Sie können die Codes fotografieren und die Fotos hier nacheinander auswählen.",

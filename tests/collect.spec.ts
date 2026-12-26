@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import QRCode from 'qrcode';
-import { createPaper, longText, TOPICS, unlock, useFewerRounds, write } from './helpers';
+import { codesOf, longText, photoOf, TOPICS, unlock, useFewerRounds } from './helpers';
 
 test.beforeEach(async ({ context }) => {
 	await context.addInitScript(useFewerRounds);
@@ -8,18 +7,6 @@ test.beforeEach(async ({ context }) => {
 
 const SEVERAL = { ...TOPICS, Computer: longText(2500) };
 
-async function codesOf(page: Page, topics: Record<string, string>): Promise<string[]> {
-	await page.goto('about:blank');
-	await write(page, topics);
-	return (await createPaper(page)).codes;
-}
-const photoOf = async (
-	code: string
-): Promise<{ name: string; mimeType: string; buffer: Buffer }> => ({
-	name: 'photo.png',
-	mimeType: 'image/png',
-	buffer: await QRCode.toBuffer(`https://x.example/#${code}`, { scale: 6 })
-});
 const storedKeys = (page: Page): Promise<string[]> =>
 	page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('digital-bequest')));
 /** Runs in the page: it is the next day there. */
