@@ -70,6 +70,32 @@ describe('letter', () => {
 		expect(letter?.pieces[1]?.title).toBe('Bank');
 	});
 
+	it('knows for every gap which topics it touches', async () => {
+		// Funeral (1), Bank (2 to 4), People (5): each code holds a single topic or a part of one.
+		const letter = [
+			{ title: 'Funeral', text: filler(500, 3) },
+			{ title: 'Bank', text: filler(2300) },
+			{ title: 'People', text: filler(500, 5) }
+		];
+		const codes = await writeCodes(letter, 'five words', MAX);
+		const gapsWithout = async (...missing: number[]): Promise<string[]> => {
+			const opened = await open(codes.filter((_, position) => !missing.includes(position + 1)));
+			return opened!.pieces.flatMap(({ title, missingBefore, missingAfter }) => [
+				...(missingBefore ? [`before ${title}`] : []),
+				...(missingAfter ? [`after ${title}`] : [])
+			]);
+		};
+		expect(codes).toHaveLength(5);
+		expect(await gapsWithout()).toEqual([]);
+		// Nothing is known about what stood in front of a topic that begins after the gap.
+		expect(await gapsWithout(1)).toEqual([]);
+		expect(await gapsWithout(2)).toEqual(['after Funeral', 'before Bank']);
+		expect(await gapsWithout(3)).toEqual(['before Bank']);
+		expect(await gapsWithout(4)).toEqual(['after Bank']);
+		expect(await gapsWithout(5)).toEqual(['after Bank']);
+		expect(await gapsWithout(2, 3, 4)).toEqual(['after Funeral']);
+	});
+
 	it('returns nothing for a wrong password', async () => {
 		const codes = await writeCodes(topics, 'five words', MAX);
 		expect(await open(codes, 'other words')).toBeNull();

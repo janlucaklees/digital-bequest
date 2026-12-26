@@ -37,7 +37,7 @@ function saveFile(url: string): void {
 	link.click();
 }
 
-export function PaperStep(props: { draft: Draft; onSaved: () => void }): JSX.Element {
+export function PaperStep(props: { draft: Draft }): JSX.Element {
 	const [output, setOutput] = createSignal<Output>({ state: 'none' });
 	const codeCount = createMemo(() => countCodes(props.draft));
 
@@ -98,7 +98,6 @@ export function PaperStep(props: { draft: Draft; onSaved: () => void }): JSX.Ele
 			if (current !== attempt) return URL.revokeObjectURL(url);
 			setOutput({ state: 'ready', url });
 			saveFile(url);
-			props.onSaved();
 		} catch (error) {
 			console.error(error);
 			if (current === attempt) setOutput({ state: 'failed' });

@@ -1,4 +1,7 @@
-export type Line = { kind: 'text'; text: string } | { kind: 'value'; label: string; value: string };
+export type Line =
+	| { kind: 'text'; text: string }
+	/** `exact` is there when spaces around the value were left out: nobody sees them, but they can count. */
+	| { kind: 'value'; label: string; value: string; exact?: string };
 
 // Short values like a PIN or a password, not the end of a sentence.
 // A colon without a space behind it can be part of a password or an address and must not disappear.
@@ -15,8 +18,9 @@ export function readLines(text: string): Line[] {
 		.filter((line) => line.trim())
 		.map((line) => {
 			const [, label, value] = LABEL_AND_VALUE.exec(line.trimEnd()) ?? [];
-			return label && value && !looksLikeSentence(value)
-				? { kind: 'value', label, value }
-				: { kind: 'text', text: line };
+			if (!label || !value || looksLikeSentence(value)) return { kind: 'text', text: line };
+			// The first space behind the colon belongs to the label.
+			const exact = line.slice(line.search(/[:：]/) + 1).replace(/^ /, '');
+			return { kind: 'value', label, value, ...(exact !== value && { exact }) };
 		});
 }

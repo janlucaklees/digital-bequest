@@ -8,6 +8,9 @@ updated, so each of them has to open forever. All texts and passwords are made u
 - `version-1-passwords.json`: the same, with passwords that are easily typed differently.
 - `version-2.json`: several codes, with all topics, in every language of the app.
 - `version-2-long-topic.json`: one topic across several codes, and a password full of unusual signs.
+- `version-2-exact-text.json`: spaces and line breaks around the texts, which the app cut off before.
+- `version-2-suggested-letter.json`: a suggested letter that was not changed. Earlier papers do not hold
+  it, so changing them starts with the suggestion of the day.
 
 `src/lib/papers.test.ts` and `tests/old-papers.spec.ts` open them.
 

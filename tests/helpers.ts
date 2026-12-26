@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import QRCode from 'qrcode';
 
 export const PASSWORD = 'apfel lampe küste drei wolke';
 export const LETTER = 'Liebe Kim, bitte scann das hier.';
@@ -50,6 +51,21 @@ export async function createPaper(page: Page, saveAs?: string): Promise<Paper> {
 	if (saveAs) await finished.saveAs(saveAs);
 	return readPaper(await finished.path());
 }
+
+/** The codes of a new paper with these topics. */
+export async function codesOf(page: Page, topics: Record<string, string>): Promise<string[]> {
+	await page.goto('about:blank');
+	await write(page, topics);
+	return (await createPaper(page)).codes;
+}
+/** A photo of this code. */
+export const photoOf = async (
+	code: string
+): Promise<{ name: string; mimeType: string; buffer: Buffer }> => ({
+	name: 'photo.png',
+	mimeType: 'image/png',
+	buffer: await QRCode.toBuffer(`https://x.example/#${code}`, { scale: 6 })
+});
 
 export async function unlock(page: Page, password = PASSWORD): Promise<void> {
 	await page.getByLabel('Passwort', { exact: true }).fill(password);

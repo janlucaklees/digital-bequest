@@ -3,7 +3,7 @@ import { flush } from 'solid-js';
 import { m } from '../paraglide/messages.js';
 import type { Prompt } from '../topics/catalogue';
 import { fieldClass, Label, leaveAlone, Section } from '../ui/elements';
-import type { Draft } from './draft';
+import { letterOf, type Draft } from './draft';
 import { PromptButtons } from './PromptButtons';
 
 export function LetterStep(props: {
@@ -11,7 +11,7 @@ export function LetterStep(props: {
 	change: (apply: (draft: Draft) => void) => void;
 }): JSX.Element {
 	let field!: HTMLTextAreaElement;
-	const letter = (): string => props.draft.letter ?? m.letter_default();
+	const letter = (): string => letterOf(props.draft);
 	const prompts = (): Prompt[] => [
 		{ label: m.letter_chip_1_label(), text: m.letter_chip_1_text() },
 		{ label: m.letter_chip_2_label(), text: m.letter_chip_2_text() },

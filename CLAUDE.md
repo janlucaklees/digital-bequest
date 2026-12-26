@@ -38,7 +38,8 @@ canvas (preview), `pdf.ts` builds the PDF. Text goes into the PDF as a picture b
 Japanese font; codes are vector shapes. The preview never shows a real code.
 
 **Reading** (`src/read/`): scan (`CodeCollector`) → password → `Guide`. Scanned codes stay encrypted in
-localStorage for 24 hours, so codes scanned with the phone's own camera meet in one place.
+localStorage for 24 hours, one entry per code, so codes scanned with the phone's own camera meet in one
+place.
 
 **Formats**: `src/lib/letter/letter.ts` is the current format (every code is encrypted on its own),
 `src/lib/old-letter/` opens the first one. Printed papers cannot be changed, so every
@@ -53,3 +54,5 @@ signal, so switching needs no reload and keeps what was typed. All three files n
 
 **Build output**: Vite builds to `./docs/`, which GitHub Pages serves from `master`. The build only
 clears `docs/assets/`, because `docs/todos/` and `docs/research/` hold notes that must survive it.
+The commit hook builds as well and refuses a commit whose site does not match its source: stage
+`docs/index.html` and `docs/assets` along with it, never all of `docs/`.

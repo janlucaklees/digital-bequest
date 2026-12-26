@@ -1,4 +1,5 @@
 import type { Piece, Topic } from '../lib/letter/letter';
+import { m } from '../paraglide/messages.js';
 import {
 	findTopicByName,
 	readingOrder,
@@ -32,6 +33,9 @@ export const isWritten = (draft: Draft, id: TopicId): boolean => !!draft.texts[i
 export const isPrinted = (draft: Draft, id: TopicId): boolean =>
 	!!draft.printed[id] && isWritten(draft, id);
 
+/** The letter as it is printed. */
+export const letterOf = (draft: Draft): string => draft.letter ?? m.letter_default();
+
 // Everything that is not a topic travels in one last part with an empty title, so that changing the
 // notes later brings back all of it. No topic has an empty name.
 const SETTINGS_TITLE = '';
@@ -42,16 +46,18 @@ export const isSettings = (part: { title: string }): boolean => part.title === S
 const marked = (flags: Partial<Record<TopicId, boolean>>): TopicId[] =>
 	writingOrder.filter((id) => flags[id]);
 
+/** The text stays exactly as typed: a space at the end can be the end of a password. */
 export function writtenTopics(draft: Draft): Topic[] {
 	return readingOrder
 		.filter((id) => isWritten(draft, id))
-		.map((id) => ({ title: topicName(id), text: draft.texts[id]!.trim() }));
+		.map((id) => ({ title: topicName(id), text: draft.texts[id]! }));
 }
 
 /** Everything the author wrote, in the form that goes into the codes. */
 export function toLetter(draft: Draft): Topic[] {
 	const settings: Settings = {
-		letter: draft.letter ?? undefined,
+		// Also the suggested one: it would come back in another language or with other words.
+		letter: letterOf(draft),
 		printed: marked(draft.printed),
 		skipped: marked(draft.skipped)
 	};
@@ -87,4 +93,10 @@ export function toDraft(pieces: Piece[], password: string): Draft {
 		password,
 		repetition: password
 	};
+}
+
+/** Whether an opened letter holds every written topic exactly as the author typed it. */
+export function comesBackWhole(draft: Draft, pieces: Piece[]): boolean {
+	const { texts } = toDraft(pieces, draft.password);
+	return writingOrder.every((id) => !isWritten(draft, id) || texts[id] === draft.texts[id]);
 }
