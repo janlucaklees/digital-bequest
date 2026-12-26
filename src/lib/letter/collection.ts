@@ -7,6 +7,7 @@ const FORGOTTEN_KEY = 'digital-bequest:forgotten';
 // Until December 2026 all codes shared this entry.
 const SHARED_KEY = 'digital-bequest:collected';
 const KEEP_FOR = 24 * 60 * 60 * 1000;
+const LOOK_EVERY = 1000;
 
 /** The codes contained in a scanned address or in the part of the address after the #. */
 export function codesIn(text: string): string[] {
@@ -84,8 +85,7 @@ export class Collection {
 	onNews: ((news: 'codes' | 'forgotten') => void) | null = null;
 
 	constructor(public letterId: string) {
-		// Before anything is read: Firefox keeps quiet about what other tabs save between the first reading
-		// and the first listener.
+		// Before anything is read, or codes that other tabs save in between would go unnoticed.
 		addEventListener('storage', (event: StorageEvent) => {
 			if (isForgotten(event)) this.onNews?.('forgotten');
 			if (!isNewCode(event)) return;
@@ -93,6 +93,13 @@ export class Collection {
 			this.onNews?.('codes');
 		});
 		this.#reload();
+		// Firefox passes on what a tab saves only when its task ends, and reports it only when somebody was
+		// already listening as the task began. A tab that opens in between never hears of the code.
+		setInterval(() => {
+			const known = this.#seen.size;
+			this.#reload();
+			if (this.#seen.size > known) this.onNews?.('codes');
+		}, LOOK_EVERY);
 	}
 
 	codesOf(letterId: string): string[] {

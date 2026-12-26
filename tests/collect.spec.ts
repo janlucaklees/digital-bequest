@@ -142,6 +142,30 @@ test('codes that arrive in several tabs at the same moment are all kept', async 
 	}
 });
 
+test('a code that another tab saves without a word arrives all the same', async ({
+	page,
+	context
+}) => {
+	const codes = await codesOf(page, SEVERAL);
+	const writer = await context.newPage();
+	// Firefox only passes on what a tab saves at the end of its task, and does not report it to tabs that
+	// began to listen after the task had begun. A slow start makes that sure to happen.
+	await writer.addInitScript(() => {
+		const save = Storage.prototype.setItem;
+		Storage.prototype.setItem = function (key, value) {
+			save.call(this, key, value);
+			const end = Date.now() + 4000;
+			while (key.startsWith('digital-bequest:code:') && Date.now() < end);
+		};
+	});
+	const reader = await context.newPage();
+	await writer.goto(`./#${codes[0]}`, { waitUntil: 'commit' });
+	await writer.waitForTimeout(1000);
+	await reader.goto(`./#${codes[1]}`);
+	await expect(reader.getByText('2 von 4 Codes gescannt')).toBeVisible();
+	await expect(writer.getByText('2 von 4 Codes gescannt')).toBeVisible();
+});
+
 test('another paper can be chosen as soon as one of its codes is there', async ({
 	page,
 	context
