@@ -46,14 +46,30 @@ async function decrypt(cipherText: string, password: string): Promise<string> {
 	}
 }
 
+/**
+ * What the author may have typed when a survivor types this. The first version took the password exactly
+ * as it was typed, but phones add a space at the end, turn plain signs into typographic ones, type wide
+ * Japanese letters, and spell "ü" in two ways. The password as it is comes first.
+ */
+function spellings(password: string): Set<string> {
+	const plain = password
+		.normalize('NFKC')
+		.replace(/[‘’‚‛]/g, "'")
+		.replace(/[“”„‟]/g, '"')
+		.replace(/—/g, '--')
+		.replace(/[‐‑‒–―−]/g, '-');
+	return new Set(
+		[password, password.trim(), plain, plain.trim()].flatMap((spelling) => [
+			spelling,
+			spelling.normalize('NFC'),
+			spelling.normalize('NFD')
+		])
+	);
+}
+
 /** Opens a paper of the first version. Empty when the password does not fit. */
 export async function decodeMessage(cipherText: string, password: string): Promise<string> {
-	// The first version took the password as it was typed, and devices spell "ü" in two ways.
-	for (const spelling of new Set([
-		password,
-		password.normalize('NFC'),
-		password.normalize('NFD')
-	])) {
+	for (const spelling of spellings(password)) {
 		const message = await decrypt(cipherText, spelling);
 		if (message) return message;
 	}

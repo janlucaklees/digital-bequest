@@ -118,9 +118,11 @@ export function split(topics: Topic[], maxBytes: number): string[] {
 	return parts.filter((part) => part.length > 0).map(serialize);
 }
 
-// The same rule for writing and reading, so it belongs to the version, see FORMATS. Japanese keyboards can type letters, digits and signs in a
-// wide form that looks the same but is another character: NFKC makes them plain. Phones also like to
-// turn plain quotes, dashes and dots into typographic ones.
+// The same rule for writing and reading. Frozen, because it is part of version 2: even a helpful addition
+// changes the key of papers that are already printed. Another rule needs a new version with its own copy.
+// Japanese keyboards can type letters, digits and signs in a wide form that looks the same but is another
+// character: NFKC makes them plain. Phones also like to turn plain quotes, dashes and dots into
+// typographic ones.
 export const cleanPassword = (password: string): string =>
 	password
 		.normalize('NFKC')
