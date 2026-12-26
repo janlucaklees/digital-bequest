@@ -12,9 +12,11 @@ bun run check       # generate the messages, then type check
 bun run lint
 ```
 
-A single test file: `bun test src/write/draft.test.ts`. Browser tests (`tests/`, Playwright in Docker)
-run against the build in `docs/`, see README.md; build first. Don't run `check` or `build` at the same
-time as the unit tests: both regenerate `src/paraglide`, and the tests then miss files.
+A single test file: `bun run messages && bun test src/write/draft.test.ts`. The build leaves
+`src/paraglide` in a form only Vite can read, so plain `bun test` fails with "Cannot find module
+'virtual:paraglide/…'" until the messages are generated again; for the same reason don't build while the
+tests run. Browser tests (`tests/`, Playwright in Docker) run against the build in `docs/`, see
+README.md; build first.
 
 ## Architecture
 

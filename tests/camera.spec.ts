@@ -23,6 +23,6 @@ test('the camera collects all codes and leads on to the password', async ({ page
 	await page.goto(`./#${codes[0]}`);
 	await expect(page.getByLabel('Passwort', { exact: true })).toBeVisible({ timeout: 25_000 });
 	await unlock(page);
-	await expect(page.getByText('von 4 erledigt.')).toBeVisible();
+	await expect(page.getByText('von 4 erledigt.')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText('fehlen Teile')).toHaveCount(0);
 });

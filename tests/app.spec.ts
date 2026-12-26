@@ -7,13 +7,19 @@ import {
 	PASSWORD,
 	TOPICS,
 	unlock,
+	useFewerRounds,
 	write
 } from './helpers';
 
-test.beforeEach(({ page }) => {
+// The real number of rounds takes seconds each time. Only one test here uses it, and those with a photo
+// or a film; for the others a thousandth is enough.
+const WITH_REAL_ROUNDS = 'the link in the PDF brings everything back for changes';
+
+test.beforeEach(async ({ page, context }, { title }) => {
 	page.on('pageerror', (error) => {
 		throw error;
 	});
+	if (title !== WITH_REAL_ROUNDS) await context.addInitScript(useFewerRounds);
 });
 
 test('the notes of a single code open step by step', async ({ page, context }) => {
@@ -81,7 +87,7 @@ test('a lost code costs only its own part', async ({ page }) => {
 	await expect(page.getByLabel('Code 2: fehlt')).toBeVisible();
 });
 
-test('the link in the PDF brings everything back for changes', async ({ page }) => {
+test(WITH_REAL_ROUNDS, async ({ page }) => {
 	await write(page, TOPICS);
 	// The topic written last is still open.
 	await page.getByRole('checkbox').check();
@@ -157,6 +163,10 @@ test('damaged and forgotten codes are explained', async ({ page }) => {
 
 test('nothing sticks out on a phone, in any language', async ({ page }) => {
 	await page.setViewportSize({ width: 360, height: 740 });
+	await page.goto('./');
+	// The cross stands in the middle and on its own.
+	const languages = await page.getByRole('navigation', { name: 'Sprache' }).boundingBox();
+	expect(languages!.x).toBeGreaterThan(360 / 2 + 50);
 	await write(page, { ...TOPICS, Computer: longText(1500) });
 	const { codes } = await createPaper(page);
 	for (const language of ['English', '日本語', 'Deutsch']) {

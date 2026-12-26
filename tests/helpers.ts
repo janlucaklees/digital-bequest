@@ -60,3 +60,18 @@ export const expectNoSidewaysScrolling = async (page: Page): Promise<void> =>
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
 	).toBeLessThanOrEqual(0);
+
+/** Runs in the page: makes deriving the key a thousand times faster. */
+export function useFewerRounds(): void {
+	// Not there on the empty page between two addresses.
+	if (!isSecureContext) return;
+	const derive = crypto.subtle.deriveKey.bind(crypto.subtle) as (
+		algorithm: Pbkdf2Params,
+		...rest: unknown[]
+	) => Promise<CryptoKey>;
+	crypto.subtle.deriveKey = ((algorithm: Pbkdf2Params, ...rest: unknown[]) =>
+		derive(
+			{ ...algorithm, iterations: algorithm.iterations / 1000 },
+			...rest
+		)) as typeof crypto.subtle.deriveKey;
+}

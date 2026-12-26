@@ -1,5 +1,23 @@
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { LetterReader, TooLongError, readHeader, split, writeCodes, type Topic } from './letter';
+
+// The real number of rounds would take minutes here. The sample letter below is opened with it.
+const derive = crypto.subtle.deriveKey.bind(crypto.subtle);
+const askedRounds = new Set<number>();
+function useFewRounds(): void {
+	crypto.subtle.deriveKey = ((algorithm: Pbkdf2Params, ...rest: never[]) => {
+		askedRounds.add(algorithm.iterations);
+		return (derive as (...values: unknown[]) => Promise<CryptoKey>)(
+			{ ...algorithm, iterations: 1000 },
+			...rest
+		);
+	}) as typeof derive;
+}
+useFewRounds();
+afterAll(() => {
+	crypto.subtle.deriveKey = derive;
+	expect([...askedRounds]).toEqual([20_000_000]);
+});
 
 const MAX = 600;
 // Random-looking text, because repeated text would be packed into almost nothing.
@@ -115,6 +133,12 @@ describe('letter with several copies of a code', () => {
 		expect(letter?.pieces.at(-1)?.title).toBe('Wünsche');
 	});
 
+	it('accepts the wide letters of a Japanese keyboard in the password', async () => {
+		const codes = await writeCodes(topics, 'k7mp-3xqv A!', MAX);
+		for (const typed of ['ｋ７ｍｐ－３ｘｑｖ　Ａ！', 'k7mpー3xqv A!'])
+			expect(await open(codes, typed)).not.toBeNull();
+	});
+
 	it('accepts typographic quotes and dashes in the password', async () => {
 		const codes = await writeCodes(topics, `it's "one"--two...`, MAX);
 		expect(await open(codes, 'it’s „one“—two…')).not.toBeNull();
@@ -146,3 +170,18 @@ describe('long letter', () => {
 		expect(letter?.pieces.at(-1)).toMatchObject(settings);
 	});
 });
+
+const SAMPLE_2 = [
+	'AkZ6QeRjsAcg_-uj5AtzEyQBAiVYqovLz7N13aM6RWJzu8csc0eK4LANQCGAL5-pMW1npytbVw35',
+	'AkZ6QeRjsAcg_-uj5AtzEyQCAjb506zS2nUVjpx4ncMSP-TIS8xh4raVQxYf8USEQ5dOkf6ZQSK3UPKDBUY4KYUM_XU'
+];
+// Never change this sample: letters on paper must stay readable. A new format gets a new sample.
+it('opens the sample letter of version 2 with the real number of rounds', async () => {
+	crypto.subtle.deriveKey = derive;
+	const letter = await open(SAMPLE_2, 'Größe 7 – „Tür“');
+	useFewRounds();
+	expect(letter?.pieces.map(({ title, text }) => ({ title, text }))).toEqual([
+		{ title: 'Phone', text: 'PIN 4711 🔑' },
+		{ title: '希望', text: 'Keine Reden.\nTschüß!' }
+	]);
+}, 60_000);

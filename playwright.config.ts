@@ -7,7 +7,9 @@ export default defineConfig({
 	testDir: 'tests',
 	fullyParallel: true,
 	workers: 6,
-	timeout: 40_000,
+	timeout: 60_000,
+	// The slow key derivation takes seconds on purpose.
+	expect: { timeout: 15_000 },
 	use: { baseURL: address, locale: 'de-DE' },
 	projects: [
 		{ name: 'chromium', use: { browserName: 'chromium' } },

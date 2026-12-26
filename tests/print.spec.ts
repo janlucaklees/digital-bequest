@@ -19,6 +19,6 @@ test('a photo of the printed paper opens the notes', async ({ page }) => {
 	await page.goto(`./#${codes[0]}`);
 	await page.locator('input[type=file]').setInputFiles(PHOTO);
 	await unlock(page);
-	await expect(page.getByText('von 4 erledigt.')).toBeVisible();
+	await expect(page.getByText('von 4 erledigt.')).toBeVisible({ timeout: 20_000 });
 	await expect(page.getByText('fehlen Teile')).toHaveCount(0);
 });
