@@ -27,8 +27,7 @@ function evpBytesToKey(
 	return { key: derived.slice(0, 32), iv: derived.slice(32, 48) };
 }
 
-/** Opens a paper of the first version. Empty when the password does not fit. */
-export async function decodeMessage(cipherText: string, password: string): Promise<string> {
+async function decrypt(cipherText: string, password: string): Promise<string> {
 	try {
 		const bytes = Uint8Array.from(atob(cipherText), (c) => c.charCodeAt(0));
 		if (new TextDecoder().decode(bytes.slice(0, 8)) !== MAGIC) return '';
@@ -45,4 +44,18 @@ export async function decodeMessage(cipherText: string, password: string): Promi
 	} catch {
 		return '';
 	}
+}
+
+/** Opens a paper of the first version. Empty when the password does not fit. */
+export async function decodeMessage(cipherText: string, password: string): Promise<string> {
+	// The first version took the password as it was typed, and devices spell "ü" in two ways.
+	for (const spelling of new Set([
+		password,
+		password.normalize('NFC'),
+		password.normalize('NFD')
+	])) {
+		const message = await decrypt(cipherText, spelling);
+		if (message) return message;
+	}
+	return '';
 }

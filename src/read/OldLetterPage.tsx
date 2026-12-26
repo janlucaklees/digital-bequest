@@ -14,6 +14,10 @@ export function OldLetterPage(props: {
 	onChange: (draft: Draft) => void;
 }): JSX.Element {
 	const [text, setText] = createSignal('');
+	// Until December 2026 a paper could be printed without a password.
+	void decodeMessage(props.cipher, '').then((message) => {
+		if (message) setText(message);
+	});
 	const unlock: Unlock = async (password) => {
 		const message = await decodeMessage(props.cipher, password);
 		setText(message);

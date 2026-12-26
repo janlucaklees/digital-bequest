@@ -13,12 +13,20 @@ export type Entry =
 // Marks the reading page in the address once the codes themselves have been taken out of it.
 const READING = '#open=';
 
-export function readEntry({ hash, search, pathname }: Location): Entry {
-	const parameters = new URLSearchParams(search);
-	// The papers printed in 2022 used the longer name.
-	const cipher = parameters.get('c') ?? parameters.get('cipher');
+/**
+ * The encrypted text of a paper of the first version. Until November 2022 the app called it `cipher`
+ * and put it behind whatever the author's address was, so some papers lead to `?locale=de?cipher=…` or
+ * `#?cipher=…`.
+ */
+function oldCipher(address: string): string | undefined {
+	const escaped = /[?&](?:c|cipher)=([^&#]+)/.exec(address)?.[1];
 	// An unescaped plus sign reads as a space.
-	if (cipher) return { kind: 'old', cipher: cipher.replaceAll(' ', '+') };
+	return new URLSearchParams(`c=${escaped ?? ''}`).get('c')?.replaceAll(' ', '+');
+}
+
+export function readEntry({ hash, search, pathname }: Location): Entry {
+	const cipher = oldCipher(search + hash);
+	if (cipher) return { kind: 'old', cipher };
 	if (hash.length <= 1) return { kind: 'write' };
 
 	const codes = codesIn(hash);
