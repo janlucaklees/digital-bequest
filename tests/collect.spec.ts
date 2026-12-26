@@ -200,6 +200,8 @@ test('another paper can be chosen as soon as one of its codes is there', async (
 		expect(reader.url()).not.toContain(other[0]);
 		// Removing the notes removes the other paper as well.
 		await reader.getByRole('button', { name: /Notizen von diesem Gerät entfernen/ }).click();
+		// The page starts anew without the letter in its address. Reading in the middle of that fails.
+		await expect(reader).toHaveURL(/\/$/);
 		await expect.poll(() => storedKeys(reader)).toEqual([]);
 		await reader.close();
 	}
