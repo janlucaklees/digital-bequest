@@ -1,6 +1,6 @@
 services:
   frontend:
-    image: oven/bun:1-alpine
+    image: oven/bun:1
     command: bun run dev
     working_dir: /usr/src/app
     user: '${UID}:${GID}'
