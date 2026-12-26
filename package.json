@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "vite --host 0.0.0.0",
 		"messages": "paraglide-js compile --project ./project.inlang --outdir ./src/paraglide",
-		"build": "rm -rf docs/assets && vite build",
+		"build": "rm -rf docs/assets && bun --bun vite build",
 		"preview": "vite preview",
 		"check": "bun run messages && tsc --noEmit",
 		"test": "bun run messages && bun test src",
