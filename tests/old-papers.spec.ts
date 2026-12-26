@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { OPENING, unlock } from './helpers';
 import version1Passwords from './papers/version-1-passwords.json' with { type: 'json' };
 import version1Cases from './papers/version-1.json' with { type: 'json' };
+import version2ExactText from './papers/version-2-exact-text.json' with { type: 'json' };
 import version2LongTopic from './papers/version-2-long-topic.json' with { type: 'json' };
 import version2Topics from './papers/version-2.json' with { type: 'json' };
 
@@ -9,7 +10,7 @@ import version2Topics from './papers/version-2.json' with { type: 'json' };
 // tests fails, the app has to change, never the paper.
 
 const version1 = [...version1Cases, ...version1Passwords];
-const version2 = [...version2Topics, ...version2LongTopic];
+const version2 = [...version2Topics, ...version2LongTopic, ...version2ExactText];
 const topicButton: Record<string, RegExp> = { phone: /^Handy/, money: /^Banken und Geld/ };
 
 for (const { made, what, address, password, text } of version1)
@@ -29,9 +30,9 @@ test('version 1 opens although no password turns it into random signs', async ({
 	await expect(page.getByText('Nicht lesbar?')).toHaveCount(0);
 });
 
-for (const { language, password, letter, texts, codes } of version2) {
+for (const { made, language, password, letter, texts, codes } of version2) {
 	const [name, text] = Object.entries(texts).find(([id]) => id in topicButton)!;
-	const what = `${language}, ${codes.length} codes`;
+	const what = `${made}, ${language}, ${codes.length} codes`;
 	test(`version 2 opens: ${what}`, async ({ page }) => {
 		// All codes but the first arrive in other tabs, as with the normal camera of a phone.
 		await page.goto(`./#${codes[0]}`);
@@ -44,8 +45,8 @@ for (const { language, password, letter, texts, codes } of version2) {
 		await tab.close();
 		await unlock(page, password);
 		await page.getByRole('button', { name: 'Alles als einen Text zeigen' }).click();
-		const shown = await page.locator('pre').innerText();
-		for (const part of Object.values(texts)) expect(shown.replaceAll('\n…\n', '')).toContain(part);
+		const shown = await page.locator('pre').textContent();
+		for (const part of Object.values(texts)) expect(shown).toContain(part);
 	});
 
 	test(`version 2 can be changed: ${what}`, async ({ page }) => {

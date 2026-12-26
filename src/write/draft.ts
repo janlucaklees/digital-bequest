@@ -42,10 +42,11 @@ export const isSettings = (part: { title: string }): boolean => part.title === S
 const marked = (flags: Partial<Record<TopicId, boolean>>): TopicId[] =>
 	writingOrder.filter((id) => flags[id]);
 
+/** The text stays exactly as typed: a space at the end can be the end of a password. */
 export function writtenTopics(draft: Draft): Topic[] {
 	return readingOrder
 		.filter((id) => isWritten(draft, id))
-		.map((id) => ({ title: topicName(id), text: draft.texts[id]!.trim() }));
+		.map((id) => ({ title: topicName(id), text: draft.texts[id]! }));
 }
 
 /** Everything the author wrote, in the form that goes into the codes. */
@@ -87,4 +88,10 @@ export function toDraft(pieces: Piece[], password: string): Draft {
 		password,
 		repetition: password
 	};
+}
+
+/** Whether an opened letter holds every written topic exactly as the author typed it. */
+export function comesBackWhole(draft: Draft, pieces: Piece[]): boolean {
+	const { texts } = toDraft(pieces, draft.password);
+	return writingOrder.every((id) => !isWritten(draft, id) || texts[id] === draft.texts[id]);
 }

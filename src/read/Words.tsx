@@ -1,16 +1,17 @@
 import type { JSX } from '@solidjs/web';
-import { createSignal, For } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { m } from '../paraglide/messages.js';
+import { TextButton } from '../ui/elements';
 import { readLines } from './said';
 
-/** What the author wrote, exactly as written. Passwords and the like get a button to copy them. */
+/** What the author wrote. Passwords and the like get a button to copy them. */
 export function Words(props: { text: string }): JSX.Element {
 	return (
 		<div class="border-l-2 border-black pl-4 wrap-anywhere">
 			<For each={readLines(props.text)}>
 				{(line) =>
 					line.kind === 'value' ? (
-						<Value label={line.label} value={line.value} />
+						<Value label={line.label} value={line.value} exact={line.exact} />
 					) : (
 						<p class="my-2.5 whitespace-pre-wrap">{line.text}</p>
 					)
@@ -20,15 +21,15 @@ export function Words(props: { text: string }): JSX.Element {
 	);
 }
 
-function Value(props: { label: string; value: string }): JSX.Element {
-	const [isCopied, setIsCopied] = createSignal(false);
-	const copy = async (): Promise<void> => {
+function Value(props: { label: string; value: string; exact?: string }): JSX.Element {
+	const [copied, setCopied] = createSignal<string | null>(null);
+	const copy = async (text: string): Promise<void> => {
 		// Refused by the browser: the value stays readable, and the button does not claim success.
-		const copied = await navigator.clipboard.writeText(props.value).then(
+		const isCopied = await navigator.clipboard.writeText(text).then(
 			() => true,
 			() => false
 		);
-		setIsCopied(copied);
+		setCopied(isCopied ? text : null);
 	};
 	return (
 		<div class="my-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-0.5">
@@ -40,10 +41,30 @@ function Value(props: { label: string; value: string }): JSX.Element {
 				type="button"
 				class="min-h-11 border-2 border-black px-3.5 py-1.5 text-base hover:underline"
 				aria-label={`${m.guide_copy()}: ${props.label}`}
-				onClick={() => void copy()}
+				onClick={() => void copy(props.value)}
 			>
-				{isCopied() ? m.guide_copied() : m.guide_copy()}
+				{copied() === props.value ? m.guide_copied() : m.guide_copy()}
 			</button>
+			{/* Phones like to add a space by themselves, so the value comes without it. But it can be meant. */}
+			<Show when={props.exact}>
+				{(exact) => (
+					<div class="flex-[1_0_100%] text-[1.05rem]">
+						<Show when={/^\s/.test(exact())}>
+							<p>{m.guide_space_before()}</p>
+						</Show>
+						<Show when={/\s$/.test(exact())}>
+							<p>{m.guide_space_after()}</p>
+						</Show>
+						<p>{m.guide_space_hint()}</p>
+						<TextButton
+							aria-label={`${m.guide_copy_exact()}: ${props.label}`}
+							onClick={() => void copy(exact())}
+						>
+							{copied() === exact() ? m.guide_copied() : m.guide_copy_exact()}
+						</TextButton>
+					</div>
+				)}
+			</Show>
 		</div>
 	);
 }

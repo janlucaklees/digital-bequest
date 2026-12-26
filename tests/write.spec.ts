@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createPaper, TOPICS, unlock, useFewerRounds, write } from './helpers';
+import { createPaper, fillTopic, PASSWORD, TOPICS, unlock, useFewerRounds, write } from './helpers';
+import version1 from './papers/version-1.json' with { type: 'json' };
 
 test.beforeEach(async ({ context }) => {
 	await context.addInitScript(useFewerRounds);
@@ -67,4 +68,85 @@ test('closing the page still asks after a PDF that may not have been saved', asy
 	await page.getByRole('button', { name: 'PDF noch einmal speichern' }).click();
 	expect(await askedBeforeClosing(page)).toBe(true);
 	await context.close();
+});
+
+test('every space of the notes is kept', async ({ page }) => {
+	const text = '  PIN:  1234 \nPasswort: secret ';
+	await write(page, { Passwortmanager: text });
+	const { codes, editLink } = await createPaper(page);
+
+	await page.goto('about:blank');
+	await page.goto(editLink);
+	await unlock(page);
+	await page.getByRole('button', { name: /^Passwortmanager/ }).click();
+	await expect(page.getByLabel('In deinen Worten')).toHaveValue(text);
+
+	await page.goto('about:blank');
+	await page.goto(`./#${codes[0]}`);
+	await unlock(page);
+	await page.getByRole('button', { name: 'Alles als einen Text zeigen' }).click();
+	expect(await page.locator('pre').textContent()).toBe(`Passwortmanager\n${text}`);
+});
+
+test('a suggestion does not cut off what is already written', async ({ page }) => {
+	await page.goto('./');
+	const field = page.getByLabel('In deinen Worten');
+	const suggestion = page.getByRole('button', { name: 'Bitwarden' });
+	await fillTopic(page, 'Passwortmanager', 'Passwort: secret ');
+	await suggestion.click();
+	await expect(field).toHaveValue(/^Passwort: secret \nIch benutze Bitwarden/);
+	// Lines that are already there are used, and spaces alone are no text.
+	await field.fill('Passwort: secret\n');
+	await suggestion.click();
+	await expect(field).toHaveValue(/^Passwort: secret\nIch benutze Bitwarden/);
+	await field.fill(' \n');
+	await suggestion.click();
+	await expect(field).toHaveValue(/^Ich benutze Bitwarden/);
+});
+
+test('an old paper that is changed keeps its spaces too', async ({ page }) => {
+	const { address, password } = version1.find((paper) => paper.password)!;
+	await page.goto(`./${address}`);
+	await unlock(page, password);
+	const old = (await page.locator('pre').textContent())!;
+	await page.getByRole('button', { name: /Dieses Blatt ändern/ }).click();
+	await fillTopic(page, 'Alles andere', `${old} `);
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORD);
+	const { codes } = await createPaper(page);
+	await page.goto('about:blank');
+	await page.goto(`./#${codes[0]}`);
+	await unlock(page);
+	await page.getByRole('button', { name: 'Alles als einen Text zeigen' }).click();
+	expect(await page.locator('pre').textContent()).toBe(`Alles andere\n${old} `);
+});
+
+test('a space around a value is named and can be copied too', async ({ page }) => {
+	await page.addInitScript(() => {
+		const copied: string[] = [];
+		const clipboard = { writeText: (text: string) => Promise.resolve(void copied.push(text)) };
+		Object.defineProperty(navigator, 'clipboard', { value: clipboard });
+		Object.assign(window, { copied });
+	});
+	const lastCopied = (): Promise<string | undefined> =>
+		page.evaluate(() => (window as unknown as { copied: string[] }).copied.at(-1));
+	await write(page, { Handy: 'PIN:  1234\nPasswort: maple \nOrt: Schublade' });
+	const { codes } = await createPaper(page);
+	await page.goto('about:blank');
+	await page.goto(`./#${codes[0]}`);
+	await unlock(page);
+
+	const exact = page.getByRole('button', { name: /^Mit Leerzeichen kopieren/ });
+	await expect(exact).toHaveCount(2);
+	await expect(page.getByText('Vor diesem Wert steht noch ein Leerzeichen.')).toHaveCount(1);
+	await expect(page.getByText('Nach diesem Wert steht noch ein Leerzeichen.')).toHaveCount(1);
+
+	await page.getByRole('button', { name: 'Kopieren: Passwort', exact: true }).click();
+	expect(await lastCopied()).toBe('maple');
+	await exact.last().click();
+	expect(await lastCopied()).toBe('maple ');
+	await exact.first().click();
+	expect(await lastCopied()).toBe(' 1234');
+	await page.getByRole('button', { name: 'Kopieren: Ort', exact: true }).click();
+	expect(await lastCopied()).toBe('Schublade');
 });

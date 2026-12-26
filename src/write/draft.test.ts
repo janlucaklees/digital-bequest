@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { Piece, Topic } from '../lib/letter/letter';
-import { emptyDraft, toDraft, toLetter, type Draft } from './draft';
+import { comesBackWhole, emptyDraft, toDraft, toLetter, type Draft } from './draft';
 
 const asPieces = (letter: Topic[]): Piece[] =>
 	letter.map((topic) => ({ ...topic, continued: false, missingBefore: false }));
@@ -24,6 +24,14 @@ describe('draft', () => {
 			{ title: 'Garden', text: 'Water it.' }
 		]);
 		expect(toDraft(pieces, 'p').texts.other).toContain('Garden\nWater it.');
+	});
+
+	it('should notice when anything the author typed is not in the letter.', () => {
+		const draft: Draft = { ...emptyDraft(), texts: { manager: 'Password: maple ', phone: ' ' } };
+		expect(comesBackWhole(draft, asPieces(toLetter(draft)))).toBe(true);
+		const trimmed = toLetter(draft).map(({ title, text }) => ({ title, text: text.trim() }));
+		expect(comesBackWhole(draft, asPieces(trimmed))).toBe(false);
+		expect(comesBackWhole(draft, [])).toBe(false);
 	});
 
 	it('should survive damaged settings.', () => {

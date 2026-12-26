@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import version1Passwords from '../../tests/papers/version-1-passwords.json';
 import version1Cases from '../../tests/papers/version-1.json';
+import version2ExactText from '../../tests/papers/version-2-exact-text.json';
 import version2LongTopic from '../../tests/papers/version-2-long-topic.json';
 import version2Topics from '../../tests/papers/version-2.json';
 import { readEntry } from '../entry';
@@ -15,7 +16,7 @@ import { decodeMessage } from './old-letter/old-letter';
 // fails, the app has to change, never the paper.
 
 const version1 = [...version1Cases, ...version1Passwords];
-const version2 = [...version2Topics, ...version2LongTopic];
+const version2 = [...version2Topics, ...version2LongTopic, ...version2ExactText];
 
 describe('papers of version 1', () => {
 	for (const { made, what, address, password, text } of version1)

@@ -100,8 +100,9 @@ function TopicEditor(props: StepProps & { id: TopicId; onNext: () => void }): JS
 			draft.skipped[props.id] = false;
 		});
 	const addPrompt = (prompt: Prompt): void => {
-		const before = text().trimEnd();
-		write(before + (before ? '\n' : '') + prompt.text);
+		// Only adds: a space at the end of the text can be the end of a password.
+		const before = text().trim() && text();
+		write(before + (before && !before.endsWith('\n') ? '\n' : '') + prompt.text);
 		flush();
 		field.focus();
 		field.setSelectionRange(field.value.length, field.value.length);

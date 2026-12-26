@@ -19,9 +19,26 @@ describe('readLines', () => {
 			'\tindented  text '
 		])
 			expect(readLines(text)).toEqual([{ kind: 'text', text }]);
-		expect(readLines('Password:  ab  cd ')).toEqual([
-			{ kind: 'value', label: 'Password', value: 'ab  cd' }
-		]);
+	});
+
+	it('should name spaces around a value instead of dropping them silently.', () => {
+		const exactOf = (line: string): unknown => readLines(line)[0];
+		const value = 'ab  cd';
+		expect(exactOf('Password:  ab  cd ')).toEqual({
+			kind: 'value',
+			label: 'Password',
+			value,
+			exact: ' ab  cd '
+		});
+		// The space right after the colon belongs to the label. Wide and unbreakable ones count as well.
+		for (const [line, exact] of [
+			['Password: ab  cd', undefined],
+			['Password：ab  cd', undefined],
+			['Password： ab  cd', undefined],
+			['Password: ab  cd\u3000', 'ab  cd\u3000'],
+			['Password: ab  cd\u00a0', 'ab  cd\u00a0']
+		] as const)
+			expect(exactOf(line)).toEqual({ kind: 'value', label: 'Password', value, exact });
 	});
 
 	it('should leave sentences as they are.', () => {
