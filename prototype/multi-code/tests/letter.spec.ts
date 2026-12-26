@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { example } from '../src/example';
 import { createLetter, open, PASSWORD } from './helpers';
 
@@ -186,6 +187,23 @@ test('names the way out when there is no camera', async ({ page, browserName }) 
 	await page.goto(`/#${codes[0]}`);
 	await expect(page.getByText('The camera cannot be used here.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Start the camera' })).toBeVisible();
+});
+
+test('a suggested password opens the letter', async ({ page }) => {
+	await page.goto('/');
+	await page.getByLabel('Phone', { exact: true }).fill('PIN 4711');
+	await page.getByRole('button', { name: 'Suggest a password' }).click();
+	const suggested = await page.getByLabel('Password', { exact: true }).inputValue();
+	await page.getByRole('button', { name: 'Create the PDF' }).click();
+	await expect(page.getByText('Ready: 1 code.')).toBeVisible();
+	const download = page.waitForEvent('download');
+	await page.getByRole('link', { name: 'Save the PDF' }).click();
+	const pdf = await readFile(await (await download).path(), 'latin1');
+	const code = /#edit\.([\w-]+)/.exec(pdf)![1]!;
+	await page.goto('about:blank');
+	await page.goto(`/#${code}`);
+	await open(page, suggested);
+	await expect(page.locator('#letter')).toContainText('PIN 4711');
 });
 
 test('says so when the connection breaks while loading', async ({ page }) => {

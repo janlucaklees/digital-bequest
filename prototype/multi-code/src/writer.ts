@@ -1,6 +1,7 @@
 import { el, leaveAlone, passwordField } from './dom';
 import { example, topicTitles } from './example';
 import { LetterReader, TooLongError, writeCodes, type Topic } from './letter';
+import { suggestPassword } from './password';
 import { bytesPerCode, createPdf } from './pdf';
 
 const address = location.origin + location.pathname;
@@ -51,13 +52,24 @@ export function showWriter(main: HTMLElement, start: Topic[] = [], startPassword
 			area.value = example.find((topic) => topic.title === title)?.text ?? '';
 	};
 
+	const suggest = el('button', {
+		type: 'button',
+		className: 'link',
+		textContent: 'Suggest a password',
+		onclick: () => {
+			unsaved = true;
+			discard();
+			password.value = suggestPassword();
+		}
+	});
+
 	create.onclick = async () => {
 		discard();
 		if (!password.value.trim()) return say('Please enter a password.', true);
 		const topics = fields.map(({ title, area }) => ({ title, text: area.value }));
 		if (!topics.some((topic) => topic.text.trim())) return say('There is no text yet.', true);
 
-		create.disabled = fill.disabled = true;
+		create.disabled = fill.disabled = suggest.disabled = true;
 		for (const input of inputs) input.disabled = true;
 		say('Encrypting …');
 		try {
@@ -92,7 +104,7 @@ export function showWriter(main: HTMLElement, start: Topic[] = [], startPassword
 				true
 			);
 		} finally {
-			create.disabled = fill.disabled = false;
+			create.disabled = fill.disabled = suggest.disabled = false;
 			for (const input of inputs) input.disabled = false;
 		}
 	};
@@ -112,6 +124,7 @@ export function showWriter(main: HTMLElement, start: Topic[] = [], startPassword
 		]),
 		el('label', { htmlFor: password.id, textContent: 'Password' }),
 		password,
+		suggest,
 		create,
 		status,
 		result
