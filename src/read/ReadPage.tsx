@@ -1,0 +1,173 @@
+import type { JSX } from '@solidjs/web';
+import {
+	createEffect,
+	createMemo,
+	createSignal,
+	For,
+	Match,
+	onSettled,
+	Show,
+	Switch,
+	untrack
+} from 'solid-js';
+import { codesIn, isCollectionChange, type Collection } from '../lib/letter/collection';
+import { LetterReader, markOf, type OpenedLetter } from '../lib/letter/letter';
+import { m } from '../paraglide/messages.js';
+import { TextButton } from '../ui/elements';
+import { toDraft, type Draft } from '../write/draft';
+import { CodeCollector, type CodeState } from './CodeCollector';
+import { Guide } from './Guide';
+import { PasswordForm } from './PasswordForm';
+import { QuietPage } from './QuietPage';
+
+type Stage = 'collect' | 'password' | 'guide';
+
+// Leaves a moment to see that the last code has arrived.
+const PAUSE_AFTER_LAST_CODE = 700;
+
+/** The survivor's way: collect the codes, enter the password, go through the notes. */
+export function ReadPage(props: {
+	collection: Collection;
+	onChange: (draft: Draft) => void;
+}): JSX.Element {
+	// Never changes: another letter means another page.
+	const collection = untrack(() => props.collection);
+	const reader = new LetterReader();
+	let password = '';
+
+	const [codes, setCodes] = createSignal([...collection.codes]);
+	const [opened, setOpened] = createSignal<OpenedLetter | null>(null);
+	const [isCollecting, setIsCollecting] = createSignal(
+		Array.from({ length: collection.count }, (_, position) => position + 1).some(
+			(index) => !collection.has(index)
+		)
+	);
+
+	const states = createMemo((): CodeState[] => {
+		const damaged = opened()?.damaged ?? [];
+		codes();
+		return Array.from({ length: collection.count }, (_, position) => {
+			const index = position + 1;
+			if (damaged.includes(index)) return 'damaged';
+			return collection.has(index) ? 'found' : 'missing';
+		});
+	});
+	const isComplete = (): boolean => states().every((state) => state === 'found');
+	const stage = (): Stage => {
+		if (isCollecting()) return 'collect';
+		return opened() ? 'guide' : 'password';
+	};
+
+	createEffect(
+		() => isCollecting() && isComplete(),
+		(isFinished) => {
+			if (!isFinished) return;
+			const timer = setTimeout(() => setIsCollecting(false), PAUSE_AFTER_LAST_CODE);
+			return () => clearTimeout(timer);
+		}
+	);
+	createEffect(
+		() => stage(),
+		() => scrollTo(0, 0),
+		{ defer: true }
+	);
+
+	const open = async (): Promise<boolean> => {
+		let used: string;
+		let letter: OpenedLetter | null;
+		// Codes can arrive while the password is being worked on. Then it opens once more.
+		do {
+			const current = [...collection.codes];
+			used = current.join('.');
+			letter = await reader.open(current, password);
+		} while (letter && used !== collection.codes.join('.'));
+		setOpened(letter);
+		return letter !== null;
+	};
+	const unlock = async (entered: string): Promise<(() => string) | null> => {
+		password = entered;
+		if (await open()) return null;
+		return collection.codes.length > 1 ? m.read_wrong : m.read_wrong_or_damaged;
+	};
+
+	/** Takes over scanned codes and says what was wrong with them, if anything. */
+	const take = (texts: string[]): (() => string) | null => {
+		const scanned = texts.flatMap(codesIn);
+		if (scanned.length === 0) return m.collect_unknown;
+		const { added, foreign } = collection.add(scanned);
+		if (added > 0) {
+			navigator.vibrate?.(60);
+			setCodes([...collection.codes]);
+			if (opened()) void open();
+		}
+		const mark = markOf(collection.letterId);
+		return foreign ? () => m.collect_foreign({ mark }) : null;
+	};
+
+	const forget = (): void => {
+		collection.clear();
+		location.replace(location.pathname);
+	};
+
+	// Someone who scans with the normal camera gets a new tab for every code.
+	onSettled(() => {
+		const follow = (event: StorageEvent): void => {
+			if (!isCollectionChange(event)) return;
+			collection.reload();
+			// Forgotten in another tab: this one must not keep the text either.
+			if (collection.codes.length === 0) return location.reload();
+			setCodes([...collection.codes]);
+			if (opened()) void open();
+		};
+		addEventListener('storage', follow);
+		return () => removeEventListener('storage', follow);
+	});
+
+	const title = (): string =>
+		({ collect: m.collect_title, password: m.read_title, guide: m.guide_title })[stage()]();
+	const intro = (): string =>
+		({ collect: m.collect_intro, password: m.read_intro, guide: m.guide_intro })[stage()]();
+
+	return (
+		<QuietPage title={title()} intro={intro()} isCompact={stage() === 'collect'}>
+			<Switch>
+				<Match when={stage() === 'collect'}>
+					<CodeCollector
+						states={states()}
+						onRead={take}
+						onContinue={() => setIsCollecting(false)}
+					/>
+				</Match>
+				<Match when={stage() === 'password'}>
+					<PasswordForm action={m.read_open()} unlock={unlock} />
+					<Show when={!isComplete()}>
+						<TextButton onClick={() => setIsCollecting(true)}>{m.read_scan_more()}</TextButton>
+					</Show>
+				</Match>
+				<Match when={stage() === 'guide' && opened()}>
+					{(letter) => (
+						<Guide
+							letter={letter()}
+							onScanMore={() => setIsCollecting(true)}
+							onChange={() => props.onChange(toDraft(letter().pieces, password))}
+							onForget={forget}
+						/>
+					)}
+				</Match>
+			</Switch>
+			<Show when={stage() !== 'guide'}>
+				<For each={collection.otherLetters}>
+					{(id) => (
+						<TextButton
+							onClick={() => {
+								location.hash = `open=${id}`;
+							}}
+						>
+							{m.read_other()} ({markOf(id)})
+						</TextButton>
+					)}
+				</For>
+			</Show>
+		</QuietPage>
+	);
+}

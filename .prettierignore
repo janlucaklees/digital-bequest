@@ -7,3 +7,6 @@ bun.lockb
 
 # Output
 docs/
+
+# Generated
+src/paraglide/

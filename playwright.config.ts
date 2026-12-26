@@ -1,0 +1,19 @@
+import { defineConfig } from '@playwright/test';
+
+// The build is served below a folder, as on GitHub Pages.
+const address = 'http://localhost:4173/digital-bequest/';
+
+export default defineConfig({
+	testDir: 'tests',
+	fullyParallel: true,
+	workers: 6,
+	timeout: 40_000,
+	use: { baseURL: address, locale: 'de-DE' },
+	projects: [
+		{ name: 'chromium', use: { browserName: 'chromium' } },
+		// The engine of the iPhone.
+		{ name: 'webkit', use: { browserName: 'webkit' } },
+		{ name: 'firefox', use: { browserName: 'firefox' } }
+	],
+	webServer: { command: 'node tests/serve.mjs', url: address }
+});

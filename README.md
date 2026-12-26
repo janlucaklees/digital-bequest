@@ -11,10 +11,12 @@ A privacy-first web app for leaving encrypted credentials to loved ones after de
 Digital Bequest helps you pass on important credentials - email passwords, bank logins, account
 details - to a trusted person without risking exposure while you're alive.
 
-You encrypt your credentials with a password, print the result as a PDF, and leave it somewhere safe
-(like an envelope with your will). The printed page contains a human-readable message and a QR code.
-When the time comes, the recipient scans the QR code, enters the password, and your credentials are
-revealed - no account, no app install, no cloud service required.
+You write down what they will need, topic by topic, protect it with a password, print the result as a
+PDF, and leave it somewhere safe (like an envelope with your will). The paper carries a letter you can
+read and one or more QR codes. When the time comes, the recipient scans the codes, enters the password,
+and is led through your notes step by step - no account, no app install, no cloud service required.
+
+The app speaks English, German and Japanese.
 
 The security model is simple: **the printed paper alone is useless** without the password. Paper and
 password together grant full access.
@@ -23,23 +25,26 @@ To get started, visit **[janlucaklees.github.io/digital-bequest](https://janluca
 
 ## How it Works
 
-### 1. Encrypt your credentials
+### 1. Write down what they will need
 
-Enter a message (e.g. _"In the event of my death, scan this QR code"_), the credentials you want to
-pass on, and a password to encrypt them with.
+Go through the topics (phone, passwords, bank, funeral, ...) and write in your own words. Everything
+goes into the encrypted codes. Topics that are not secret can also be printed readable.
 
-### 2. Print the PDF
+### 2. Choose a password and print the PDF
 
-Download and print the generated A4 page. It contains your plain-text message and a QR code
-embedding the encrypted credentials.
+The app can suggest a password. Then create the PDF and print it. Long notes simply become more codes
+and more pages. The PDF file also holds a link that brings your notes back for changes, protected by
+the password.
 
 ### 3. Leave it somewhere safe
 
-Store the printed page with your important documents. Share the password separately - verbally, in
-your will, or wherever makes sense for your situation.
+Store the paper with your important documents. Whoever receives it has to have the password already,
+best in their own password manager - never next to the paper.
 
-When the recipient scans the QR code, they land on the same web app, enter the password, and your
-credentials are shown.
+When the recipient scans one of the codes, they land on the same web app, scan the remaining codes in
+any order, enter the password, and see your notes. If a code is lost, only its own part is missing.
+
+Papers printed with the first version of the app still open.
 
 ## Self-Hosting
 
@@ -56,6 +61,28 @@ deploy your own copy. GitHub Pages makes this free and straightforward:
 
 Point your printed QR codes at your own deployment and you're no longer dependent on anyone.
 
+## Development
+
+Needs [Bun](https://bun.sh). The browser tests run in Docker.
+
+```bash
+bun install
+bun run dev      # development server
+bun run test     # unit tests
+bun run check    # type check
+bun run lint
+bun run build    # production build into docs/
+
+# Browser tests against the build in docs/
+docker run --rm --ipc=host -v "$PWD":/w -w /w mcr.microsoft.com/playwright:v1.66.0-noble \
+  npx playwright test
+```
+
+The tests with a photo and a film of a printed paper are skipped until those exist. They are made in
+two steps, because the browser container cannot turn a PDF into a picture: run the browser tests once
+with `-e PRINT=1` and `tests/print.spec.ts`, then `tests/make-photo.sh` (needs `pdftoppm`, ImageMagick
+and ffmpeg).
+
 ---
 
 ## Donations
@@ -70,4 +97,4 @@ Thank you for using, sharing, contributing and/or supporting the project in what
 
 ---
 
-**Digital Bequest** is a fully client-side web app for encrypting personal credentials into a printable QR code, to be left for loved ones after death. All cryptography runs in the browser - nothing is ever sent to a server. The printed page plus a separately shared password is the only artifact needed to recover the credentials.
+**Digital Bequest** is a fully client-side web app for encrypting personal credentials into printable QR codes, to be left for loved ones after death. All cryptography runs in the browser - nothing is ever sent to a server. The printed page plus a separately shared password is the only artifact needed to recover the credentials.
