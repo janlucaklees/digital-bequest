@@ -5,32 +5,54 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Commands
 
 ```bash
-yarn start          # dev server (Vite HMR)
-yarn build          # production build → ./docs (served via GitHub Pages)
-yarn preview        # preview production build locally
-yarn test           # run Jest in watch mode
-yarn test --watchAll=false  # run Jest once (CI-style)
-yarn check          # svelte-check TypeScript diagnostics
+bun run dev         # dev server (Vite HMR)
+bun run build       # production build → ./docs (served via GitHub Pages)
+bun run test        # unit tests (bun test src)
+bun run check       # generate the messages, then type check
+bun run lint
 ```
 
-To run a single test file: `yarn test src/lib/message-functions.test.ts`
+A single test file: `bun run messages && bun test src/write/draft.test.ts`. The build leaves
+`src/paraglide` in a form only Vite can read, so plain `bun test` fails with "Cannot find module
+'virtual:paraglide/…'" until the messages are generated again; for the same reason don't build while the
+tests run. Browser tests (`tests/`, Playwright in Docker) run against the build in `docs/`, see
+README.md; build first.
 
 ## Architecture
 
-**Digital Bequest** is a fully client-side Svelte + Vite SPA that helps users encrypt personal credentials into a QR code printed on a PDF, to be left for loved ones after death.
+**Digital Bequest** is a fully client-side Solid 2 + Vite app. The author writes notes per topic, they
+are encrypted into one or more QR codes on an A4 PDF, and the survivors scan the codes and are led
+through the notes.
 
-**Routing** — There is no router. `App.svelte` checks `?c=` in the URL query string at load time: if present, it renders the `Decode` view; otherwise it renders the `Encode` view.
+**Entry** (`src/entry.ts`): there is no router. The address decides: nothing → write; `#<code>` or
+`#open=<letterId>` → read; `#edit.<code>.<code>…` → change; `?c=` or `?cipher=` → a paper of the first
+version.
 
-**Encode flow** (`Encode.svelte`): user fills in a plain-text message, credentials to encrypt, and a password → `encodeMessage()` (AES via crypto-js) runs reactively → the result is embedded as `?c=<cipher>` in a URL → a `Page.svelte` preview renders an A4-layout page with the message and a QR code pointing to that URL → `html2pdf.js` exports it to PDF.
+**Writing** (`src/write/`): `WritePage` with the steps topics, letter, password, paper. `draft.ts` turns
+the answers into sections and back. The last section has an empty title and holds the settings (letter,
+printed and skipped topics) as JSON. Topic titles are stored in the author's language and recognised in
+every language (`src/topics/catalogue.ts`).
 
-**Decode flow** (`Decode.svelte`): receives the `cipher` prop from `App.svelte` → user enters password → `decodeMessage()` decrypts reactively and displays the credentials.
+**Paper** (`src/paper/`): `layout.ts` places everything on pages in millimetres, `draw.ts` draws it on a
+canvas (preview), `pdf.ts` builds the PDF. Text goes into the PDF as a picture because jsPDF has no
+Japanese font; codes are vector shapes. The preview never shows a real code.
 
-**`src/lib/message-functions.ts`** — the only pure-logic module; the only file covered by unit tests. Backward-compatibility of the cipher format is enforced by a hardcoded golden-value test.
+**Reading** (`src/read/`): scan (`CodeCollector`) → password → `Guide`. Scanned codes stay encrypted in
+localStorage for 24 hours, one entry per code, so codes scanned with the phone's own camera meet in one
+place.
 
-**i18n** (`src/i18n.ts`) — i18next with `HttpBackend` (loads from `/digital-bequest/lang/{{lng}}.json`) and `LanguageDetector` (querystring `locale` → localStorage → navigator). Translation files live in `public/lang/`. The base path `/digital-bequest/` is baked into both Vite config and the i18n backend path.
+**Formats**: `src/lib/letter/letter.ts` is the current format (every code is encrypted on its own),
+`src/lib/old-letter/` opens the first one. Printed papers cannot be changed, so every
+version must stay readable forever. `tests/papers/` holds sample papers of all of them; read its README
+before changing anything that ends up in a code. Never change a sample to make a test pass.
 
-**Styling** — Milligram CSS as a base, SCSS for custom styles (`src/main.scss`, `src/scss/`). Print layout is handled by `src/scss/print.scss` and the `.hide-on-print` / `.dont-interfere-on-print` utility classes.
+**Languages** (`messages/{en,de,ja}.json`, Paraglide): `src/i18n/locale.ts` keeps the language in a
+signal, so switching needs no reload and keeps what was typed. All three files need the same keys.
 
-**Build output** — Vite builds to `./docs/` so the repo can be served directly as a GitHub Pages site from the `master` branch `/docs` folder. The build only clears `docs/assets/`, because `docs/todos/` and `docs/research/` hold notes that must survive it.
+**Styling**: Tailwind 4, `src/main.css`. The build adds a Content-Security-Policy with
+`style-src 'self'`, so no `style` attributes.
 
-**Tests** — Jest + ts-jest, no Svelte component tests. Only `src/lib/message-functions.test.ts` exists. The test suite must stay backward-compatible with existing cipher values (see the golden-value test).
+**Build output**: Vite builds to `./docs/`, which GitHub Pages serves from `master`. The build only
+clears `docs/assets/`, because `docs/todos/` and `docs/research/` hold notes that must survive it.
+The commit hook builds as well and refuses a commit whose site does not match its source: stage
+`docs/index.html` and `docs/assets` along with it, never all of `docs/`.

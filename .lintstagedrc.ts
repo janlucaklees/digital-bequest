@@ -1,11 +1,11 @@
 const excludeDocs = (files: string[]): string[] => files.filter((f) => !f.includes('/docs/'));
 
 export default {
-	'*.{js,ts,svelte}': (files) => {
+	'*.{js,ts,tsx}': (files) => {
 		const filtered = excludeDocs(files);
 		return filtered.length ? [`eslint ${filtered.join(' ')}`] : [];
 	},
-	'*.{js,ts,svelte,html,scss,md,yml,yaml}': (files) => {
+	'*.{js,ts,tsx,html,css,md,yml,yaml}': (files) => {
 		const filtered = excludeDocs(files);
 		return filtered.length ? [`prettier --write ${filtered.join(' ')}`] : [];
 	}

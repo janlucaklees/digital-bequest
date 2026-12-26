@@ -1,0 +1,41 @@
+/* Only the source: the finished site in docs/ would otherwise change the next build. */
+@import 'tailwindcss' source('.');
+
+@font-face {
+	font-family: Commissioner;
+	font-weight: 100 900;
+	font-display: swap;
+	src: url('./assets/font/commissioner.woff2') format('woff2');
+}
+
+@custom-variant lang-ja (&:lang(ja));
+
+@theme {
+	/* Commissioner has no Japanese letters, those come from the reader's system. */
+	--font-sans:
+		Commissioner, 'Hiragino Sans', 'Noto Sans JP', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo,
+		sans-serif;
+	--spacing-slit: clamp(16px, 2.6vw, 40px);
+	--spacing-gutter: clamp(12px, 3vw, 48px);
+}
+
+@layer base {
+	body {
+		@apply bg-white font-sans text-[1.15rem] leading-[1.55] text-black;
+		font-variation-settings: 'FLAR' 60;
+	}
+
+	button {
+		@apply cursor-pointer;
+	}
+
+	:focus-visible {
+		@apply outline-4 outline-offset-3 outline-black;
+	}
+
+	/* Breaks Japanese lines between phrases instead of in the middle of a word. */
+	:lang(ja) {
+		word-break: auto-phrase;
+		line-break: strict;
+	}
+}
