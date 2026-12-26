@@ -1,3 +1,5 @@
+tests/papers/check-unchanged.sh
 bun run format
 bunx lint-staged
+bun run test
 bun run build

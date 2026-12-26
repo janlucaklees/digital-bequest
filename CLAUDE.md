@@ -41,8 +41,9 @@ Japanese font; codes are vector shapes. The preview never shows a real code.
 localStorage for 24 hours, so codes scanned with the phone's own camera meet in one place.
 
 **Formats**: `src/lib/letter/letter.ts` is the current format (every code is encrypted on its own),
-`src/lib/old-letter/` opens the first one. Printed papers cannot be changed, so both must stay readable;
-fixed values in the tests guard this.
+`src/lib/old-letter/` opens the first one. Printed papers cannot be changed, so every
+version must stay readable forever. `tests/papers/` holds sample papers of all of them; read its README
+before changing anything that ends up in a code. Never change a sample to make a test pass.
 
 **Languages** (`messages/{en,de,ja}.json`, Paraglide): `src/i18n/locale.ts` keeps the language in a
 signal, so switching needs no reload and keeps what was typed. All three files need the same keys.

@@ -4,6 +4,7 @@ import {
 	expectNoSidewaysScrolling,
 	LETTER,
 	longText,
+	OPENING,
 	PASSWORD,
 	TOPICS,
 	unlock,
@@ -88,6 +89,8 @@ test('a lost code costs only its own part', async ({ page }) => {
 });
 
 test(WITH_REAL_ROUNDS, async ({ page }) => {
+	// Opens four times with the real number of rounds, which takes long on a busy machine.
+	test.slow();
 	await write(page, TOPICS);
 	// The topic written last is still open.
 	await page.getByRole('checkbox').check();
@@ -96,7 +99,7 @@ test(WITH_REAL_ROUNDS, async ({ page }) => {
 	await page.goto('about:blank');
 	await page.goto(editLink);
 	await unlock(page);
-	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(LETTER);
+	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(LETTER, OPENING);
 	await expect(page.getByLabel('Passwort', { exact: true })).toHaveValue(PASSWORD);
 	await page.getByRole('button', { name: /^Beerdigung/ }).click();
 	await expect(page.getByLabel('In deinen Worten')).toHaveValue(TOPICS.Beerdigung);

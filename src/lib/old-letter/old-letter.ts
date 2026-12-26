@@ -27,8 +27,7 @@ function evpBytesToKey(
 	return { key: derived.slice(0, 32), iv: derived.slice(32, 48) };
 }
 
-/** Opens a paper of the first version. Empty when the password does not fit. */
-export async function decodeMessage(cipherText: string, password: string): Promise<string> {
+async function decrypt(cipherText: string, password: string): Promise<string> {
 	try {
 		const bytes = Uint8Array.from(atob(cipherText), (c) => c.charCodeAt(0));
 		if (new TextDecoder().decode(bytes.slice(0, 8)) !== MAGIC) return '';
@@ -41,8 +40,38 @@ export async function decodeMessage(cipherText: string, password: string): Promi
 			bytes.slice(16)
 		);
 		// About one in 256 wrong passwords decrypts to random bytes instead of failing.
-		return new TextDecoder('utf-8', { fatal: true }).decode(decrypted);
+		return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(decrypted);
 	} catch {
 		return '';
 	}
+}
+
+/**
+ * What the author may have typed when a survivor types this. The first version took the password exactly
+ * as it was typed, but phones add a space at the end, turn plain signs into typographic ones, type wide
+ * Japanese letters, and spell "ü" in two ways. The password as it is comes first.
+ */
+function spellings(password: string): Set<string> {
+	const plain = password
+		.normalize('NFKC')
+		.replace(/[‘’‚‛]/g, "'")
+		.replace(/[“”„‟]/g, '"')
+		.replace(/—/g, '--')
+		.replace(/[‐‑‒–―−]/g, '-');
+	return new Set(
+		[password, password.trim(), plain, plain.trim()].flatMap((spelling) => [
+			spelling,
+			spelling.normalize('NFC'),
+			spelling.normalize('NFD')
+		])
+	);
+}
+
+/** Opens a paper of the first version. Empty when the password does not fit. */
+export async function decodeMessage(cipherText: string, password: string): Promise<string> {
+	for (const spelling of spellings(password)) {
+		const message = await decrypt(cipherText, spelling);
+		if (message) return message;
+	}
+	return '';
 }

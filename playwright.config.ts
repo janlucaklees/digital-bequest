@@ -6,7 +6,8 @@ const address = 'http://localhost:4173/digital-bequest/';
 export default defineConfig({
 	testDir: 'tests',
 	fullyParallel: true,
-	workers: 6,
+	// The machines of GitHub are slow: with more at once, deriving the key takes longer than a test waits.
+	workers: process.env.CI ? 2 : 6,
 	timeout: 60_000,
 	// The slow key derivation takes seconds on purpose.
 	expect: { timeout: 15_000 },

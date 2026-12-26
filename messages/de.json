@@ -32,6 +32,7 @@
 	"read_open": "Notizen öffnen",
 	"read_wrong": "Dieses Passwort passt nicht. Bitte Groß- und Kleinschreibung prüfen.",
 	"read_empty": "Bitte das Passwort eingeben.",
+	"read_not_readable": "Nicht lesbar? Dann geben Sie bitte das Passwort ein.",
 	"guide_title": "Das wurde Ihnen hinterlassen.",
 	"guide_intro": "In den ersten Tagen zählt nur der erste Teil. Der Rest kann warten, bis Sie so weit sind.",
 	"guide_dont": "Bitte vorerst nicht:",

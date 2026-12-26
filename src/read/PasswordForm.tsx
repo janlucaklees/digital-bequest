@@ -14,7 +14,8 @@ export function PasswordForm(props: { action: string; unlock: Unlock }): JSX.Ele
 	const submit = async (event: SubmitEvent): Promise<void> => {
 		event.preventDefault();
 		if (isOpening()) return;
-		if (!password().trim()) {
+		// Spaces alone could be a password in the first version.
+		if (!password()) {
 			setProblem({ text: m.read_empty });
 			return;
 		}

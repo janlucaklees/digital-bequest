@@ -12,7 +12,7 @@ export function Words(props: { text: string }): JSX.Element {
 					line.kind === 'value' ? (
 						<Value label={line.label} value={line.value} />
 					) : (
-						<p class="my-2.5">{line.text}</p>
+						<p class="my-2.5 whitespace-pre-wrap">{line.text}</p>
 					)
 				}
 			</For>
@@ -33,7 +33,7 @@ function Value(props: { label: string; value: string }): JSX.Element {
 	return (
 		<div class="my-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-0.5">
 			<span class="flex-[1_0_100%] text-[1.05rem] font-semibold">{props.label}</span>
-			<code class="min-w-0 flex-[1_1_55%] font-mono text-[1.25rem] leading-[1.45] font-medium">
+			<code class="min-w-0 flex-[1_1_55%] font-mono text-[1.25rem] leading-[1.45] font-medium whitespace-pre-wrap">
 				{props.value}
 			</code>
 			<button

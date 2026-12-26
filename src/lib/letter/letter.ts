@@ -5,7 +5,7 @@ export type Topic = { title: string; text: string };
 /** One readable stretch of the letter. `missingBefore` marks a gap where a code was not scanned. */
 export type Piece = { title: string; text: string; continued: boolean; missingBefore: boolean };
 
-export type CodeHeader = { letterId: string; index: number; count: number };
+export type CodeHeader = { version: number; letterId: string; index: number; count: number };
 
 export type OpenedLetter = {
 	pieces: Piece[];
@@ -18,15 +18,9 @@ export type OpenedLetter = {
 // Layout of one code: version (1) | salt (16) | index (1) | count (1) | encrypted text | tag (16).
 // All codes of a letter share the salt, so the slow key derivation runs once per letter. Every code
 // is encrypted on its own, so each one can be read without the others.
-// The version stands for everything below that decides how a code is read: the layout, the number of
-// rounds and the cleaning of the password. Changing one of them needs a new version, and the old one
-// must stay readable once real letters exist. Version 1 was only used on test sheets.
-const VERSION = 2;
 const SALT_BYTES = 16;
 const HEADER_BYTES = 1 + SALT_BYTES + 2;
 const TAG_BYTES = 16;
-// About 2.4 seconds on a Pixel 7 (2026), once per letter.
-const ROUNDS = 20_000_000;
 // Far more than anyone prints. The format itself ends at 255, because number and count take a byte.
 export const MAX_CODES = 99;
 
@@ -124,9 +118,11 @@ export function split(topics: Topic[], maxBytes: number): string[] {
 	return parts.filter((part) => part.length > 0).map(serialize);
 }
 
-// The same rule for writing and reading. Japanese keyboards can type letters, digits and signs in a
-// wide form that looks the same but is another character: NFKC makes them plain. Phones also like to
-// turn plain quotes, dashes and dots into typographic ones.
+// The same rule for writing and reading. Frozen, because it is part of version 2: even a helpful addition
+// changes the key of papers that are already printed. Another rule needs a new version with its own copy.
+// Japanese keyboards can type letters, digits and signs in a wide form that looks the same but is another
+// character: NFKC makes them plain. Phones also like to turn plain quotes, dashes and dots into
+// typographic ones.
 export const cleanPassword = (password: string): string =>
 	password
 		.normalize('NFKC')
@@ -136,10 +132,25 @@ export const cleanPassword = (password: string): string =>
 		.trim()
 		.replace(/\s+/g, ' ');
 
+type Format = { rounds: number; cleanPassword: (password: string) => string };
+
+/**
+ * How the codes of each version are read. Printed papers cannot be changed, so an entry is never changed
+ * or removed. More rounds, for example, are a new entry: raise VERSION, add the entry and a sample paper
+ * in tests/papers. Papers of version 1 look different, see old-letter.ts.
+ */
+const FORMATS: Record<number, Format> = {
+	// About 2.4 seconds on a Pixel 7 (2026), once per letter.
+	2: { rounds: 20_000_000, cleanPassword }
+};
+/** The version new papers get. */
+const VERSION = 2;
+export const readableVersions = Object.keys(FORMATS).map(Number);
+
 async function deriveKey(
 	password: string,
 	salt: Uint8Array<ArrayBuffer>,
-	rounds = ROUNDS
+	{ rounds, cleanPassword }: Format
 ): Promise<CryptoKey> {
 	const material = await crypto.subtle.importKey(
 		'raw',
@@ -155,13 +166,6 @@ async function deriveKey(
 		false,
 		['encrypt', 'decrypt']
 	);
-}
-
-/** How long this device needs for a number of rounds, in milliseconds. */
-export async function measureRounds(rounds: number): Promise<number> {
-	const start = performance.now();
-	await deriveKey('measurement', crypto.getRandomValues(new Uint8Array(SALT_BYTES)), rounds);
-	return performance.now() - start;
 }
 
 // Unique per key: every letter has a new salt and therefore a new key, every code its own index.
@@ -190,7 +194,7 @@ export async function writeCodes(
 	if (!cleanPassword(password)) throw new Error('A password is needed.');
 	const parts = split(topics, maxBytes);
 	const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-	const key = await deriveKey(password, salt);
+	const key = await deriveKey(password, salt, FORMATS[VERSION]!);
 
 	return Promise.all(
 		parts.map(async (part, position) => {
@@ -218,9 +222,10 @@ export function readHeader(code: string): CodeHeader | null {
 		const bytes = fromBase64Url(code);
 		const index = bytes[17] ?? 0;
 		const count = bytes[18] ?? 0;
-		if (bytes[0] !== VERSION || bytes.length <= HEADER_BYTES + TAG_BYTES) return null;
+		const version = bytes[0] ?? 0;
+		if (!FORMATS[version] || bytes.length <= HEADER_BYTES + TAG_BYTES) return null;
 		if (index < 1 || index > count || count > MAX_CODES) return null;
-		return { letterId: toBase64Url(bytes.slice(1, 1 + SALT_BYTES)), index, count };
+		return { version, letterId: toBase64Url(bytes.slice(1, 1 + SALT_BYTES)), index, count };
 	} catch {
 		return null;
 	}
@@ -238,10 +243,11 @@ export class LetterReader {
 		});
 		const first = known[0];
 		if (!first) return null;
-		const { letterId } = first.header;
+		const { letterId, version } = first.header;
 
 		if (this.#key?.letterId !== letterId || this.#key.password !== password) {
-			this.#key = { letterId, password, key: deriveKey(password, fromBase64Url(letterId)) };
+			const key = deriveKey(password, fromBase64Url(letterId), FORMATS[version]!);
+			this.#key = { letterId, password, key };
 		}
 		let key: CryptoKey;
 		try {

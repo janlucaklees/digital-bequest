@@ -10,6 +10,20 @@ describe('readLines', () => {
 		]);
 	});
 
+	it('should never drop a colon that may belong to the value.', () => {
+		for (const text of [
+			'abc:def',
+			'https://example.com/login',
+			'aa:bb:cc:dd:ee:ff',
+			'12:30',
+			'\tindented  text '
+		])
+			expect(readLines(text)).toEqual([{ kind: 'text', text }]);
+		expect(readLines('Password:  ab  cd ')).toEqual([
+			{ kind: 'value', label: 'Password', value: 'ab  cd' }
+		]);
+	});
+
 	it('should leave sentences as they are.', () => {
 		for (const text of [
 			'Cancel: Netflix and the gym at once',
