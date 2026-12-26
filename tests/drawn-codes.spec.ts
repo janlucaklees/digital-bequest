@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 import { createPaper, longText, TOPICS, unlock, useFewerRounds, write } from './helpers';
@@ -10,33 +10,94 @@ const PIXELS_PER_POINT = 3;
 const WIDTH = 596 * PIXELS_PER_POINT;
 const HEIGHT = 842 * PIXELS_PER_POINT;
 
-/** Paints the filled rectangles of one page, which are the codes. The text is a picture and left out. */
-function paint(page: string): ImageData {
-	const pixels = new Uint8ClampedArray(WIDTH * HEIGHT * 4).fill(255);
-	for (const [, ...numbers] of page.matchAll(/(\S+) (\S+) (\S+) (\S+) re\s+f\b/g)) {
-		const [x, y, width, height] = numbers.map((number) => Number(number) * PIXELS_PER_POINT);
+// What createPdf() writes: a picture and its place, a colour (grey, or red, green and blue), a filled rectangle.
+const DRAWN =
+	/(?<place>\S+ 0 0 \S+ \S+ \S+) cm\n\/(?<picture>I\d+) Do|^(?<colour>[\d. ]+) (?:g|rg)$|(?<shape>\S+ \S+ \S+ \S+) re\s+f\b/gm;
+
+type Step = { picture?: string; colour?: number[]; place?: number[]; shape?: number[] };
+
+function stepsOf(page: string): Step[] {
+	if (/ (?:k|scn?|gs)$/m.test(page)) throw new Error('A colour this test does not understand.');
+	const numbers = (text?: string): number[] | undefined => text?.split(' ').map(Number);
+	return [...page.matchAll(DRAWN)].map(({ groups }) => ({
+		picture: groups!.picture,
+		colour: numbers(groups!.colour),
+		place: numbers(groups!.place),
+		shape: numbers(groups!.shape)
+	}));
+}
+
+/** The pictures of the PDF by name, as JPEG in base64. */
+function picturesIn(pdf: string): Record<string, string> {
+	return Object.fromEntries(
+		[...pdf.matchAll(/\/(I\d+) (\d+) 0 R/g)].map(([, name, id]) => {
+			const start = pdf.indexOf('stream\n', pdf.indexOf(`\n${id} 0 obj`)) + 'stream\n'.length;
+			const data = pdf.slice(start, pdf.indexOf('\nendstream', start));
+			return [name, Buffer.from(data, 'latin1').toString('base64')];
+		})
+	);
+}
+
+/** Runs in the page: paints one page of the PDF in the order and the colours it is drawn in. */
+async function paint({
+	steps,
+	pictures,
+	width,
+	height,
+	scale
+}: {
+	steps: Step[];
+	pictures: Record<string, string>;
+	width: number;
+	height: number;
+	scale: number;
+}): Promise<string> {
+	const canvas = document.createElement('canvas');
+	Object.assign(canvas, { width, height });
+	const context = canvas.getContext('2d')!;
+	context.fillStyle = '#fff';
+	context.fillRect(0, 0, width, height);
+	context.fillStyle = '#000';
+	for (const { picture, colour, place, shape } of steps) {
+		if (colour) {
+			const [red, green = red, blue = red] = colour.map((part) => part * 255);
+			context.fillStyle = `rgb(${red} ${green} ${blue})`;
+			continue;
+		}
+		const [x, y, w, h] = shape ?? [place![4]!, place![5]!, place![0]!, place![3]!];
 		// In a PDF the page begins at the bottom. The height is negative when the shape grows downwards.
-		const top = Math.round(HEIGHT - Math.max(y!, y! + height!));
-		const bottom = Math.round(HEIGHT - Math.min(y!, y! + height!));
-		for (let row = top; row < bottom; row++) {
-			const start = row * WIDTH;
-			pixels.fill(0, (start + Math.round(x!)) * 4, (start + Math.round(x! + width!)) * 4);
+		const left = Math.round(x! * scale);
+		const right = Math.round((x! + w!) * scale);
+		const top = Math.round(height - Math.max(y!, y! + h!) * scale);
+		const bottom = Math.round(height - Math.min(y!, y! + h!) * scale);
+		if (shape) context.fillRect(left, top, right - left, bottom - top);
+		else {
+			const bytes = Uint8Array.from(atob(pictures[picture!]!), (sign) => sign.charCodeAt(0));
+			const image = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
+			context.drawImage(image, left, top, right - left, bottom - top);
 		}
 	}
-	// Black is still transparent now, but the reader only looks at the colours.
-	return { data: pixels, width: WIDTH, height: HEIGHT, colorSpace: 'srgb' } as ImageData;
+	return canvas.toDataURL('image/png').split(',')[1]!;
 }
 
 /** What a camera would read from every page. */
-async function readDrawnCodes(file: string): Promise<string[][]> {
+async function readDrawnCodes(browser: Page, file: string): Promise<string[][]> {
 	const wasm = await readFile('node_modules/zxing-wasm/dist/reader/zxing_reader.wasm');
 	prepareZXingModule({ overrides: { wasmBinary: new Uint8Array(wasm).buffer } });
-	const pages = (await readFile(file, 'latin1'))
-		.split('endstream')
-		.filter((part) => / re\s+f\b/.test(part));
+	const pdf = await readFile(file, 'latin1');
+	const pages = pdf.split('endstream').filter((part) => / re\s+f\b/.test(part));
+	const pictures = picturesIn(pdf);
+	const size = { width: WIDTH, height: HEIGHT, scale: PIXELS_PER_POINT };
 	const read: string[][] = [];
 	for (const page of pages) {
-		const found = await readBarcodes(paint(page), { formats: ['QRCode'], tryHarder: true });
+		const painted = await browser.evaluate(paint, { steps: stepsOf(page), pictures, ...size });
+		// Only dark on light counts: not every camera reads pale codes or white ones on black.
+		const found = await readBarcodes(new Uint8Array(Buffer.from(painted, 'base64')), {
+			formats: ['QRCode'],
+			tryHarder: true,
+			tryInvert: false,
+			binarizer: 'FixedThreshold'
+		});
 		read.push(found.map(({ text }) => text));
 	}
 	return read;
@@ -49,7 +110,7 @@ test('the drawn codes lead to the notes', async ({ page, context }, testInfo) =>
 	const file = testInfo.outputPath('paper.pdf');
 	const { codes } = await createPaper(page, file);
 
-	const pages = await readDrawnCodes(file);
+	const pages = await readDrawnCodes(page, file);
 	expect(pages.length).toBeGreaterThan(1);
 	const addresses = pages.flat();
 	const start = `${new URL('./', page.url()).href}#`;
