@@ -1,4 +1,5 @@
-@import 'tailwindcss';
+/* Only the source: the finished site in docs/ would otherwise change the next build. */
+@import 'tailwindcss' source('.');
 
 @font-face {
 	font-family: Commissioner;
