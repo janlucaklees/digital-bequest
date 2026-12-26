@@ -182,3 +182,29 @@ test('changing a paper brings back the letter that was printed', async ({ page }
 	await unlock(page);
 	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(printed);
 });
+
+test('a paper that would not bring everything back is never handed out', async ({ page }) => {
+	// No input leads there today, so this gives the app a mistake: two topics with one name. Their notes
+	// open, but both under the same topic.
+	await page.route(/\/assets\/.*\.js$/, async (route) => {
+		const response = await route.fetch();
+		await route.fulfill({
+			response,
+			body: (await response.text()).replaceAll(/(["'`])Handy\1/g, '$1Computer$1')
+		});
+	});
+	await page.goto('./');
+	const topics = page.getByRole('button', { name: /^Computer/ });
+	await expect(topics).toHaveCount(2);
+	for (const topic of await topics.all()) {
+		await topic.click();
+		await page.getByLabel('In deinen Worten').fill('PIN: 1234');
+	}
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORD);
+	let downloads = 0;
+	page.on('download', () => downloads++);
+	await page.getByRole('button', { name: 'PDF erstellen' }).click();
+	await expect(page.getByText('Das PDF konnte nicht erstellt werden')).toBeVisible();
+	expect(downloads).toBe(0);
+});
