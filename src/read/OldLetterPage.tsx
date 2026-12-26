@@ -34,8 +34,8 @@ export function OldLetterPage(props: {
 			intro={text() ? undefined : m.read_intro()}
 		>
 			<Show when={text()}>
-				{/* Exactly as written: every sign and space can be part of a password. */}
-				<pre class="mt-8 border-l-2 border-black pl-4 font-sans wrap-anywhere whitespace-pre-wrap">
+				{/* Exactly as written: every sign and space can be part of a password, and I, l and 1 must look different. */}
+				<pre class="mt-8 border-l-2 border-black pl-4 font-mono wrap-anywhere whitespace-pre-wrap">
 					{text()}
 				</pre>
 				<TextButton

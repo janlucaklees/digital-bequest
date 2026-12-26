@@ -44,6 +44,8 @@ describe('a link of version 1 that changed on its way', () => {
 		'a space at the end': (address) => `${address}%20`,
 		'a plus sign at the end': (address) => `${address}+`,
 		'an escaped parameter at the end': (address) => `${address}%26fbclid=1`,
+		'a slash at the end': (address) => `${address}/`,
+		'words at the end': (address) => `${address}%20Sent%20from%20my%20phone`,
 		'a zero-width space at the end': (address) => `${address}%E2%80%8B`,
 		'a space inside': (address) => `${address.slice(0, 30)}%20${address.slice(30)}`,
 		'no escaping': decodeURIComponent,
@@ -75,6 +77,12 @@ describe('a link of version 2 that changed on its way', () => {
 			const code = version2[0]!.codes[0]!;
 			expect(codesIn(`#${code}${end}`)).toEqual([code]);
 		});
+
+	it('should open with a parameter that looks like the first version', () => {
+		const code = version2[0]!.codes.join('.');
+		const link = { search: '?c=x', hash: `#edit.${code}`, pathname: '/' } as Location;
+		expect(readEntry(link).kind).toBe('change');
+	});
 });
 
 describe('a password of version 1 that is typed differently', () => {

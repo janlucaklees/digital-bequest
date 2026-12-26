@@ -16,9 +16,11 @@ const READING = '#open=';
 // The encrypted text of every paper of the first version begins like this, and nothing else does.
 const OLD_CIPHER = /U2FsdGVkX1[A-Za-z0-9+/\s]+/;
 
-/** Whether nothing is missing or too much: the first version encrypted in blocks of 16 bytes. */
-const isWhole = (cipher: string): boolean =>
-	cipher.length % 4 !== 1 && Math.floor((cipher.length * 3) / 4) % 16 === 0;
+/** Whether nothing is missing or too much: the first version encrypted in blocks of 16 bytes, at least two. */
+function isWhole(cipher: string): boolean {
+	const bytes = Math.floor((cipher.length * 3) / 4);
+	return cipher.length % 4 !== 1 && bytes >= 32 && bytes % 16 === 0;
+}
 
 /**
  * The encrypted text of a paper of the first version, wherever it is in the address. Until November 2022
@@ -33,16 +35,19 @@ function oldCipher(address: string): string | undefined {
 	if (!found) return undefined;
 	// A plus sign without escaping reads as a space. But a space can also have slipped in.
 	const withPlus = found.replace(/\s/g, '+');
-	return [withPlus, withPlus.replace(/\++$/, ''), found.replace(/\s/g, '')].find(isWhole);
+	// Letters at the end look like a part of the text. Whatever does not fill a block is too much.
+	const blocks = Math.floor((withPlus.length * 3) / 4 / 16);
+	const cut = withPlus.slice(0, Math.ceil((blocks * 16 * 4) / 3));
+	return [withPlus, withPlus.replace(/\++$/, ''), found.replace(/\s/g, ''), cut].find(isWhole);
 }
 
 export function readEntry({ hash, search, pathname }: Location): Entry {
 	const cipher = oldCipher(search + hash);
 	if (cipher) return { kind: 'old', cipher };
-	if (/[?&](c|cipher)=/.test(search + hash)) return { kind: 'damaged' };
+	const codes = codesIn(hash);
+	if (codes.length === 0 && /[?&](c|cipher)=/.test(search + hash)) return { kind: 'damaged' };
 	if (hash.length <= 1) return { kind: 'write' };
 
-	const codes = codesIn(hash);
 	// The link stays in the address, so a reload does not end in an empty form.
 	if (hash.startsWith('#edit.'))
 		return codes.length > 0 ? { kind: 'change', codes } : { kind: 'damaged' };
