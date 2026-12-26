@@ -44,7 +44,10 @@ best in their own password manager - never next to the paper.
 When the recipient scans one of the codes, they land on the same web app, scan the remaining codes in
 any order, enter the password, and see your notes. If a code is lost, only its own part is missing.
 
-Papers printed with the first version of the app still open.
+Papers printed with the first version of the app (before 26 December 2026) still open. Their encryption
+is much easier to guess, though, and scanning them sends the encrypted text to the server. Please print
+a new one, then destroy the old paper and its PDF file. The
+[security report](docs/research/security-report/REPORT.md) explains why.
 
 ## Self-Hosting
 
@@ -97,4 +100,4 @@ Thank you for using, sharing, contributing and/or supporting the project in what
 
 ---
 
-**Digital Bequest** is a fully client-side web app for encrypting personal credentials into printable QR codes, to be left for loved ones after death. All cryptography runs in the browser - nothing is ever sent to a server. The printed page plus a separately shared password is the only artifact needed to recover the credentials.
+**Digital Bequest** is a fully client-side web app for encrypting personal credentials into printable QR codes, to be left for loved ones after death. All cryptography runs in the browser - neither your notes nor your password are ever sent to a server. The printed page plus a separately shared password is the only artifact needed to recover the credentials.
