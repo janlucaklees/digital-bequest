@@ -88,6 +88,8 @@ test('a lost code costs only its own part', async ({ page }) => {
 });
 
 test(WITH_REAL_ROUNDS, async ({ page }) => {
+	// Opens four times with the real number of rounds, which takes long on a busy machine.
+	test.slow();
 	await write(page, TOPICS);
 	// The topic written last is still open.
 	await page.getByRole('checkbox').check();

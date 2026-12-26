@@ -40,7 +40,7 @@ async function decrypt(cipherText: string, password: string): Promise<string> {
 			bytes.slice(16)
 		);
 		// About one in 256 wrong passwords decrypts to random bytes instead of failing.
-		return new TextDecoder('utf-8', { fatal: true }).decode(decrypted);
+		return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(decrypted);
 	} catch {
 		return '';
 	}

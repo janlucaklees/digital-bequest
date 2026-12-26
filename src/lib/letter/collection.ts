@@ -8,7 +8,13 @@ type Letters = Record<string, { savedAt: number; codes: string[] }>;
 /** The codes contained in a scanned address or in the part of the address after the #. */
 export function codesIn(text: string): string[] {
 	const fragment = text.slice(text.indexOf('#') + 1).replace(/^edit\./, '');
-	return fragment.split('.').filter((code) => readHeader(code) !== null);
+	return (
+		fragment
+			.split('.')
+			// Links that get passed on pick up signs at the end.
+			.map((code) => /^[\w-]*/.exec(code)![0])
+			.filter((code) => readHeader(code) !== null)
+	);
 }
 
 /**

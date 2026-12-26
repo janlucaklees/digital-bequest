@@ -15,19 +15,22 @@ const topicButton: Record<string, RegExp> = { phone: /^Handy/, money: /^Banken u
 // The real number of rounds takes some seconds, on a busy machine a multiple of that.
 const OPENING = { timeout: 30_000 };
 
-const squeeze = (text: string): string => text.replace(/\s+/g, '');
-
 for (const { made, what, address, password, text } of version1)
 	test(`version 1 opens: ${made}, ${what}`, async ({ page }) => {
 		await page.goto(`./${address}`);
 		if (password) await unlock(page, password);
-		// The page shows "PIN: 4711" as a label, the value and a button.
-		const values = text.split('\n').map((line) => squeeze(line.replace(/^[^:]*: /, '')));
-		await expect(async () => {
-			const shown = squeeze(await page.locator('body').innerText());
-			for (const value of values) expect(shown).toContain(value);
-		}).toPass({ timeout: 10_000 });
+		// Every sign counts: a changed one could be part of a password.
+		await expect(page.locator('pre')).toBeVisible();
+		expect(await page.locator('pre').textContent()).toBe(text);
 	});
+
+test('version 1 opens although no password turns it into random signs', async ({ page }) => {
+	await page.goto('./?c=U2FsdGVkX1%2FzY66o%2B92VQ9qQkzcmFUEMEOhXxZOw4fs%3D');
+	await expect(page.getByText('Nicht lesbar?')).toBeVisible();
+	await unlock(page, 'pw-Test1');
+	await expect(page.locator('pre')).toHaveText('PIN 4711');
+	await expect(page.getByText('Nicht lesbar?')).toHaveCount(0);
+});
 
 for (const { language, password, letter, texts, codes } of version2) {
 	const [name, text] = Object.entries(texts).find(([id]) => id in topicButton)!;
@@ -45,8 +48,7 @@ for (const { language, password, letter, texts, codes } of version2) {
 		await unlock(page, password);
 		await page.getByRole('button', { name: 'Alles als einen Text zeigen' }).click();
 		const shown = await page.locator('pre').innerText();
-		for (const part of Object.values(texts))
-			expect(squeeze(shown).replaceAll('…', '')).toContain(squeeze(part).replaceAll('…', ''));
+		for (const part of Object.values(texts)) expect(shown.replaceAll('\n…\n', '')).toContain(part);
 	});
 
 	test(`version 2 can be changed: ${what}`, async ({ page }) => {

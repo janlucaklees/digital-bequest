@@ -32,6 +32,7 @@
 	"read_open": "Open the notes",
 	"read_wrong": "This password does not fit. Check capital and small letters.",
 	"read_empty": "Please enter the password.",
+	"read_not_readable": "Not readable? Then please enter the password.",
 	"guide_title": "This is what they left you.",
 	"guide_intro": "Only the first part matters in the first days. The rest can wait until you are ready.",
 	"guide_dont": "For now, please do not:",

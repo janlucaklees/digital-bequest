@@ -34,6 +34,49 @@ describe('papers of version 1', () => {
 	});
 });
 
+describe('a link of version 1 that changed on its way', () => {
+	const open = (address: string): ReturnType<typeof readEntry> => {
+		const [search = '', hash = ''] = address.split('#');
+		return readEntry({ search, hash: hash && `#${hash}`, pathname: '/' } as Location);
+	};
+	const changes: Record<string, (address: string) => string> = {
+		'signs at the end': (address) => `${address}).`,
+		'a space at the end': (address) => `${address}%20`,
+		'a plus sign at the end': (address) => `${address}+`,
+		'an escaped parameter at the end': (address) => `${address}%26fbclid=1`,
+		'a zero-width space at the end': (address) => `${address}%E2%80%8B`,
+		'a space inside': (address) => `${address.slice(0, 30)}%20${address.slice(30)}`,
+		'no escaping': decodeURIComponent,
+		'plus signs as spaces': (address) => address.replaceAll('%2B', ' '),
+		'another parameter before it': (address) => address.replace('?', '?u=http://x/?c=zzz&'),
+		'an escaped name': (address) => address.replace('?c=', '?%63='),
+		'no signs to fill it up': (address) => address.replaceAll('%3D', '')
+	};
+	for (const [how, change] of Object.entries(changes))
+		it(`should open: ${how}`, async () => {
+			for (const { address, password, text } of version1.filter((p) =>
+				p.address.startsWith('?c=')
+			)) {
+				const entry = open(change(address));
+				expect(entry.kind).toBe('old');
+				if (entry.kind === 'old') expect(await decodeMessage(entry.cipher, password)).toBe(text);
+			}
+		});
+
+	it('should be called damaged when a part is missing', () => {
+		expect(open(version1.at(-1)!.address.slice(0, 40)).kind).toBe('damaged');
+		expect(open('?c=nonsense').kind).toBe('damaged');
+	});
+});
+
+describe('a link of version 2 that changed on its way', () => {
+	for (const end of [')', '=', '%20', '?utm=1', '&fbclid=1', '.'])
+		it(`should still hold the code: ${end}`, () => {
+			const code = version2[0]!.codes[0]!;
+			expect(codesIn(`#${code}${end}`)).toEqual([code]);
+		});
+});
+
 describe('a password of version 1 that is typed differently', () => {
 	const paper = version1.findLast(({ what }) => what === 'signs in the password')!;
 	const cipher = new URLSearchParams(paper.address).get('c')!;

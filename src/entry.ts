@@ -13,20 +13,33 @@ export type Entry =
 // Marks the reading page in the address once the codes themselves have been taken out of it.
 const READING = '#open=';
 
+// The encrypted text of every paper of the first version begins like this, and nothing else does.
+const OLD_CIPHER = /U2FsdGVkX1[A-Za-z0-9+/\s]+/;
+
+/** Whether nothing is missing or too much: the first version encrypted in blocks of 16 bytes. */
+const isWhole = (cipher: string): boolean =>
+	cipher.length % 4 !== 1 && Math.floor((cipher.length * 3) / 4) % 16 === 0;
+
 /**
- * The encrypted text of a paper of the first version. Until November 2022 the app called it `cipher`
- * and put it behind whatever the author's address was, so some papers lead to `?locale=de?cipher=…` or
- * `#?cipher=…`.
+ * The encrypted text of a paper of the first version, wherever it is in the address. Until November 2022
+ * the app put it behind whatever the author's address was, so some papers lead to `?locale=de?cipher=…`
+ * or `#?cipher=…`. Links that get passed on also pick up signs at the end or lose their escaping.
  */
 function oldCipher(address: string): string | undefined {
-	const escaped = /[?&](?:c|cipher)=([^&#]+)/.exec(address)?.[1];
-	// An unescaped plus sign reads as a space.
-	return new URLSearchParams(`c=${escaped ?? ''}`).get('c')?.replaceAll(' ', '+');
+	const plain = address.replace(/%([0-9a-f]{2})/gi, (_, hex: string) =>
+		String.fromCharCode(parseInt(hex, 16))
+	);
+	const found = OLD_CIPHER.exec(plain)?.[0];
+	if (!found) return undefined;
+	// A plus sign without escaping reads as a space. But a space can also have slipped in.
+	const withPlus = found.replace(/\s/g, '+');
+	return [withPlus, withPlus.replace(/\++$/, ''), found.replace(/\s/g, '')].find(isWhole);
 }
 
 export function readEntry({ hash, search, pathname }: Location): Entry {
 	const cipher = oldCipher(search + hash);
 	if (cipher) return { kind: 'old', cipher };
+	if (/[?&](c|cipher)=/.test(search + hash)) return { kind: 'damaged' };
 	if (hash.length <= 1) return { kind: 'write' };
 
 	const codes = codesIn(hash);
