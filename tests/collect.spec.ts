@@ -108,13 +108,20 @@ for (const refused of ['everything', 'writing'])
 		await unlock(reader);
 		await expect(reader.getByText('0 von 4 erledigt.')).toBeVisible();
 
-		// Another paper can be opened all the same.
+		// Another paper can be opened all the same, and the codes of this one are still there afterwards.
 		await reader.goto('about:blank');
 		await reader.goto(`./#${codes[0]}`);
-		await reader.locator('input[type=file]').setInputFiles(await photoOf(other[0]!));
+		for (const code of [codes[1]!, other[0]!])
+			await reader.locator('input[type=file]').setInputFiles(await photoOf(code));
 		await otherPaper(reader).click();
 		await unlock(reader);
 		await expect(reader.getByText('0 von 3 erledigt.')).toBeVisible();
+		await reader.goBack();
+		await expect(reader.getByText('2 von 4 Codes gescannt')).toBeVisible();
+		await reader.goForward();
+		await expect(reader.getByLabel('Passwort', { exact: true })).toBeVisible();
+		await otherPaper(reader).click();
+		await expect(reader.getByText('2 von 4 Codes gescannt')).toBeVisible();
 		await context.close();
 	});
 

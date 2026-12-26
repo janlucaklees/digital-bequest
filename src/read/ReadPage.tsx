@@ -135,6 +135,8 @@ export function ReadPage(props: {
 		if (scanned.length === 0) return m.collect_unknown;
 		const { added, changed, foreign } = collection.add(scanned);
 		if (changed) showCollection();
+		if (changed && !collection.stored)
+			history.replaceState(null, '', collection.addressOf(collection.letterId));
 		markSeen(scanned);
 		if (added > 0) {
 			navigator.vibrate?.(60);
@@ -206,8 +208,7 @@ export function ReadPage(props: {
 					{(id) => (
 						<TextButton
 							onClick={() => {
-								// With its codes, because they are only on this page when nothing can be stored.
-								location.hash = collection.codesOf(id).join('.');
+								location.hash = collection.addressOf(id);
 							}}
 						>
 							{m.read_other()} ({markOf(id)})

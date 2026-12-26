@@ -108,6 +108,17 @@ export class Collection {
 			.map(([code]) => code);
 	}
 
+	/**
+	 * The part of the address that opens a letter. When nothing can be stored, every other code travels
+	 * along, so changing to another paper and back loses none.
+	 */
+	addressOf(letterId: string): string {
+		const others = this.stored
+			? []
+			: [...this.#seen.keys()].filter((code) => this.#seen.get(code)!.letterId !== letterId);
+		return `#${[...this.codesOf(letterId), ...others].join('.')}`;
+	}
+
 	get codes(): string[] {
 		return this.codesOf(this.letterId);
 	}
