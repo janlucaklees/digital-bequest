@@ -1,12 +1,39 @@
 # Security report: Digital Bequest
 
-Date: 2026-12-25. Reviewed: the whole repository at commit `f22d993`, its history, its dependencies, the published build and the public GitHub settings. Method: reading, tests on a local copy, research. The live site was not touched. Nothing in the app was changed.
+> **This describes the first version of the app, which was replaced on 2026-12-26.** What became of each finding stands in the next section. Everything after it is the report as written on 2026-12-25 and speaks of the first version as "today".
+
+Date: 2026-12-25. Reviewed: the whole repository at commit `f22d993`, its history, its dependencies, the published build and the public GitHub settings. Method: reading, tests on a local copy, research. The live site was not touched. Nothing in the app was changed for this report.
 
 Outside facts and their primary sources are collected in two research entries: [encryption schemes](../password-encryption-schemes/FINDINGS.md) and [delivery through a static page](../static-site-secret-delivery/FINDINGS.md). The most important sources are also linked here. Test results are summarised in [raw/measurements.md](raw/measurements.md).
 
+## State after the new version (2026-12-26)
+
+**If you printed a page before 2026-12-26:** it still opens, but its weak encryption cannot be repaired on paper. Print a new one, then destroy the old paper and the old PDF file, see [Old printouts](#old-printouts).
+
+| # | Finding | State |
+|---|---|---|
+| 1 | Passwords can be guessed fast | **Fixed for new papers.** PBKDF2-HMAC-SHA256 with 20,000,000 rounds and AES-256-GCM. The app can suggest a random password (about 79 bits); own ones need at least 15 characters. An ordinary password of 15 characters can still be weak. Old papers stay as they are |
+| 2 | Printouts that never open | **Fixed.** Both password entries are compared, an empty password is refused, long notes become more codes, and every paper is decrypted once before the PDF is handed out. A bad print is still only noticed by scanning the finished paper |
+| 3 | Printouts of 2022 no longer open by scanning | **Fixed.** `?cipher=` and `?c=` both open. Sample papers of every published version are tested automatically |
+| 4 | Whoever controls the page gets the password | **Open, and not solvable in the page.** A content security policy now forbids connections to other servers. `master` still has no branch protection. The paper names the genuine address. Authors who host their own copy depend on nobody else's account |
+| 5 | The site disappears | **Partly.** Decided against an offline file; the way out is an own copy of the app. The paper does not describe the format, the source code does |
+| 6 | Encrypted data goes to GitHub | **Fixed for new papers,** their codes carry it after the `#`. Old papers still send it when scanned |
+| 7 | Browser conveniences in the form | **Reduced.** Spell checking and autocomplete are switched off for the notes, and the password fields are marked as a new password |
+| 8 | No word about a wrong password | **Fixed.** A wrong password and a damaged code are both reported, and tampering is detected. Old papers can in rare cases still show random signs for a wrong password |
+| 9 | Dependencies | **Reduced.** 22 known problems instead of 73, one of them critical, in a development tool and only on Windows. In the shipped code only `dompurify` is affected, which comes with the PDF library and which the app does not use. The PDF library is loaded only for authors. The site is still built by hand, but the commit hook refuses a build that does not match its source |
+
+What was built differs from the [recommended scheme](#recommended-scheme) in these points:
+
+- **20,000,000 rounds instead of 2,000,000.** A Pixel 7 needs about 2.4 seconds, once per letter. Guessing takes ten times as long as in the table of finding 1.
+- **Several codes per letter.** Layout of one code: `version (1) | salt (16) | number (1) | count (1) | encrypted text | tag (16)`. All codes share salt and key; the nonce is the number of the code, so it is never used twice with the same key. The first 19 bytes are protected by the tag. The text is compressed before it is encrypted.
+- **Unicode NFKC instead of NFC** for the password, and typographic quotes and dashes become plain ones, because phones and Japanese keyboards change them.
+- **A suggested password of 16 random letters and digits** instead of five words.
+
+Not checked: real paper with real phones, and how the browsers behave in a private window.
+
 ## In short
 
-- **The other agent was right.** The encryption itself (AES-256) is fine, but the step that turns the password into a key is so fast that one graphics card can try about 5 billion passwords per second. A typical self-chosen password falls in seconds to hours.
+- **Passwords can be guessed far too fast.** The encryption itself (AES-256) is fine, but the step that turns the password into a key is so fast that one graphics card can try about 5 billion passwords per second. A typical self-chosen password falls in seconds to hours.
 - **The likelier disaster is not theft but loss.** Today the app can print a page that nobody will ever open: a typo in the password is not noticed, and with too much text the QR code silently keeps an older text and an older password.
 - **Printouts from July to November 2022 no longer open** by scanning. The data is intact; only the link format is no longer recognised. Easy to repair.
 - **"Nothing is ever sent to a server" is not true today.** Scanning the code sends the encrypted data (not the password) to GitHub. Easy to repair for new printouts; the ones already on paper will always do it.
@@ -202,16 +229,13 @@ Compression, if the storage thread adds it, has to happen before encryption.
 
 Not up for decision because the promise already covers them: repairing the 2022 links, reporting overlong text, comparing passwords, moving the data of new codes out of the server request, and getting the tests to run.
 
-### Answers so far (JLK, 2026-12-25)
+### What was decided
 
-- **D60:** built into the browser. Decided.
-- **D61:** the app suggests a password, own ones have a minimum length. Decided.
-- **D62:** not convinced by an offline file. Non-technical survivors cannot be expected to have a USB stick or the creator's computer. Open, see D67.
-- **D63:** superseded. Every author is meant to fork the repository and host an own copy, so there is no single address that everything depends on.
-- **D64:** printouts should be renewed regularly anyway; details follow from the new design.
-- **D65:** set aside for now.
-- **D66:** the report stays unpublished until the new version is built.
-
-New questions: **D67** web page or phone app, **D68** how the password reaches the survivors. Background: [similar tools](../similar-paper-bequest-tools/FINDINGS.md).
-
-Finding 2 (typos and overlong text) has since been repaired on `master` by pull request 1.
+- **D60:** built into the browser, with 20,000,000 rounds.
+- **D61:** the app suggests a password, own ones have a minimum length.
+- **D62:** no offline file. Non-technical survivors cannot be expected to have a USB stick or the author's computer.
+- **D63:** every author can host an own copy, so there is no single address that everything depends on.
+- **D64:** old printouts should be renewed. The README says so.
+- **D65:** `docs/` stays the published site. The build no longer deletes other files there.
+- **D66:** published together with the new version.
+- **D67:** a web page, not a phone app. Background: [similar tools](../similar-paper-bequest-tools/FINDINGS.md).
