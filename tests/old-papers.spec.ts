@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { unlock } from './helpers';
+import { OPENING, unlock } from './helpers';
 import version1Passwords from './papers/version-1-passwords.json' with { type: 'json' };
 import version1Cases from './papers/version-1.json' with { type: 'json' };
 import version2LongTopic from './papers/version-2-long-topic.json' with { type: 'json' };
@@ -11,9 +11,6 @@ import version2Topics from './papers/version-2.json' with { type: 'json' };
 const version1 = [...version1Cases, ...version1Passwords];
 const version2 = [...version2Topics, ...version2LongTopic];
 const topicButton: Record<string, RegExp> = { phone: /^Handy/, money: /^Banken und Geld/ };
-
-// The real number of rounds takes some seconds, on a busy machine a multiple of that.
-const OPENING = { timeout: 30_000 };
 
 for (const { made, what, address, password, text } of version1)
 	test(`version 1 opens: ${made}, ${what}`, async ({ page }) => {

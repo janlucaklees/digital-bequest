@@ -75,3 +75,6 @@ export function useFewerRounds(): void {
 			...rest
 		)) as typeof crypto.subtle.deriveKey;
 }
+
+// The real number of rounds takes some seconds, on a busy machine a multiple of that.
+export const OPENING = { timeout: 50_000 };

@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       BUN: docker run --rm -u 1001 -e HOME=/tmp -v ${{ github.workspace }}:/w -w /w oven/bun:1.5.0
-      BROWSERS: docker run --rm --ipc=host -u 1001 -e HOME=/tmp -v ${{ github.workspace }}:/w -w /w mcr.microsoft.com/playwright:v1.66.0-noble
+      BROWSERS: docker run --rm --ipc=host -e CI=1 -u 1001 -e HOME=/tmp -v ${{ github.workspace }}:/w -w /w mcr.microsoft.com/playwright:v1.66.0-noble
     steps:
       - uses: actions/checkout@v7
         with:

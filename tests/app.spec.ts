@@ -4,6 +4,7 @@ import {
 	expectNoSidewaysScrolling,
 	LETTER,
 	longText,
+	OPENING,
 	PASSWORD,
 	TOPICS,
 	unlock,
@@ -98,7 +99,7 @@ test(WITH_REAL_ROUNDS, async ({ page }) => {
 	await page.goto('about:blank');
 	await page.goto(editLink);
 	await unlock(page);
-	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(LETTER);
+	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(LETTER, OPENING);
 	await expect(page.getByLabel('Passwort', { exact: true })).toHaveValue(PASSWORD);
 	await page.getByRole('button', { name: /^Beerdigung/ }).click();
 	await expect(page.getByLabel('In deinen Worten')).toHaveValue(TOPICS.Beerdigung);
