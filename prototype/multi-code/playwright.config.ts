@@ -5,8 +5,10 @@ const { BASE_URL } = process.env;
 
 export default defineConfig({
 	testDir: 'tests',
-	workers: 6,
-	timeout: 40_000,
+	workers: 4,
+	// Working on a password takes seconds, and several tests do it at the same time.
+	timeout: 120_000,
+	expect: { timeout: 30_000 },
 	use: { baseURL: BASE_URL ?? 'http://localhost:4173/', ignoreHTTPSErrors: true },
 	projects: [
 		{

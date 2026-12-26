@@ -62,7 +62,7 @@ function showMeasurement(): void {
 		button.disabled = true;
 		output.textContent = 'Measuring …';
 		const lines: string[] = [];
-		for (const millions of [2, 5, 10]) {
+		for (const millions of [5, 10, 20]) {
 			const duration = await measureRounds(millions * 1_000_000);
 			lines.push(`${millions} million rounds: ${(duration / 1000).toFixed(1)} s`);
 			output.textContent = lines.join(' · ');

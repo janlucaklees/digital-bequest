@@ -18,11 +18,15 @@ export type OpenedLetter = {
 // Layout of one code: version (1) | salt (16) | index (1) | count (1) | encrypted text | tag (16).
 // All codes of a letter share the salt, so the slow key derivation runs once per letter. Every code
 // is encrypted on its own, so each one can be read without the others.
-const VERSION = 1;
+// The version stands for everything below that decides how a code is read: the layout, the number of
+// rounds and the cleaning of the password. Changing one of them needs a new version, and the old one
+// must stay readable once real letters exist. Version 1 was only used on test sheets.
+const VERSION = 2;
 const SALT_BYTES = 16;
 const HEADER_BYTES = 1 + SALT_BYTES + 2;
 const TAG_BYTES = 16;
-const ROUNDS = 2_000_000;
+// About 2.4 seconds on a Pixel 7 (2026), once per letter.
+const ROUNDS = 20_000_000;
 // Far more than anyone prints. The format itself ends at 255, because number and count take a byte.
 export const MAX_CODES = 99;
 
@@ -120,15 +124,15 @@ export function split(topics: Topic[], maxBytes: number): string[] {
 	return parts.filter((part) => part.length > 0).map(serialize);
 }
 
-// The same rule for writing and reading; it belongs to the format. Phones like to turn plain quotes,
-// dashes and dots into typographic ones while typing.
+// The same rule for writing and reading. Japanese keyboards can type letters, digits and signs in a
+// wide form that looks the same but is another character: NFKC makes them plain. Phones also like to
+// turn plain quotes, dashes and dots into typographic ones.
 export const cleanPassword = (password: string): string =>
 	password
-		.normalize('NFC')
+		.normalize('NFKC')
 		.replace(/[‘’‚‛]/g, "'")
 		.replace(/[“”„‟]/g, '"')
-		.replace(/[-‐‑–—]+/g, '-')
-		.replace(/…/g, '...')
+		.replace(/[-‐‑‒–—―−ー]+/g, '-')
 		.trim()
 		.replace(/\s+/g, ' ');
 

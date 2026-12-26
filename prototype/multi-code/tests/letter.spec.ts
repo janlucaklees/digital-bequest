@@ -4,6 +4,23 @@ import { readFile } from 'node:fs/promises';
 import { example } from '../src/example';
 import { createLetter, open, PASSWORD } from './helpers';
 
+// The real number of rounds takes seconds each time. The tests of the printed page and of the link in
+// the PDF use it, the others only a thousandth.
+test.beforeEach(async ({ context }, { titlePath }) => {
+	if (/printed page|link in the PDF/.test(titlePath.join(' '))) return;
+	await context.addInitScript(() => {
+		const derive = crypto.subtle.deriveKey.bind(crypto.subtle) as (
+			algorithm: Pbkdf2Params,
+			...rest: unknown[]
+		) => Promise<CryptoKey>;
+		crypto.subtle.deriveKey = ((algorithm: Pbkdf2Params, ...rest: unknown[]) =>
+			derive(
+				{ ...algorithm, iterations: algorithm.iterations / 1000 },
+				...rest
+			)) as typeof crypto.subtle.deriveKey;
+	});
+});
+
 test('collects codes opened one after the other, as the normal camera does', async ({
 	page,
 	context
@@ -238,7 +255,7 @@ test.describe('with a picture of the printed page', () => {
 			await page.goto(`/#${codes[1]}`);
 			// The camera starts by itself.
 			if (way === 'photo') await page.locator('input[type=file]').setInputFiles('fixture/desk.png');
-			await expect(page.getByText('These notes are for you.')).toBeVisible({ timeout: 25_000 });
+			await expect(page.getByText('These notes are for you.')).toBeVisible({ timeout: 60_000 });
 			// The camera is off again.
 			expect(
 				await page.locator('video').evaluate((video) => (video as HTMLVideoElement).srcObject)
