@@ -85,6 +85,7 @@
 	"page_ready": "Your PDF is ready.",
 	"page_save": "Save the PDF again",
 	"page_failed": "The PDF could not be created. Nothing was saved. Please try again.",
+	"page_print_instead": "This is not your paper yet. Your notes were left out on purpose. To get your paper, choose “{button}” on the page and then print the PDF file.",
 	"page_preview": "Preview of page {page} of {pages}",
 	"page_no_code": "The codes are created together with the PDF.",
 	"after_4": "Keep the PDF file only if you store it safely. The file, not the paper, has a link that brings back your notes for changes. It asks for the password.",

@@ -85,6 +85,7 @@
 	"page_ready": "Dein PDF ist fertig.",
 	"page_save": "PDF noch einmal speichern",
 	"page_failed": "Das PDF konnte nicht erstellt werden. Es wurde nichts gespeichert. Bitte versuch es noch einmal.",
+	"page_print_instead": "Das ist noch nicht dein Blatt. Deine Notizen wurden absichtlich nicht gedruckt. So bekommst du dein Blatt: Wähle auf der Seite „{button}“ und drucke dann die PDF-Datei.",
 	"page_preview": "Vorschau von Seite {page} von {pages}",
 	"page_no_code": "Die Codes entstehen zusammen mit dem PDF.",
 	"after_4": "Behalte die PDF-Datei nur, wenn du sie sicher aufbewahrst. In der Datei, nicht auf dem Papier, ist ein Link, der deine Notizen zum Ändern zurückholt. Er fragt nach dem Passwort.",
