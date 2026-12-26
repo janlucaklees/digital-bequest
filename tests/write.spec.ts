@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { createPaper, fillTopic, PASSWORD, TOPICS, unlock, useFewerRounds, write } from './helpers';
+import {
+	createPaper,
+	fillTopic,
+	PASSWORD,
+	readPaper,
+	TOPICS,
+	unlock,
+	useFewerRounds,
+	write
+} from './helpers';
 import version1 from './papers/version-1.json' with { type: 'json' };
 
 test.beforeEach(async ({ context }) => {
@@ -149,4 +158,27 @@ test('a space around a value is named and can be copied too', async ({ page }) =
 	expect(await lastCopied()).toBe(' 1234');
 	await page.getByRole('button', { name: 'Kopieren: Ort', exact: true }).click();
 	expect(await lastCopied()).toBe('Schublade');
+});
+
+test('changing a paper brings back the letter that was printed', async ({ page }) => {
+	await page.goto('./');
+	await fillTopic(page, 'Handy', 'PIN: 1');
+	await page.getByLabel('Passwort', { exact: true }).fill(PASSWORD);
+	await page.getByLabel('Passwort wiederholen').fill(PASSWORD);
+	// Until then the suggested letter follows the language.
+	const german = await page.getByLabel('Dein Brief', { exact: true }).inputValue();
+	await page.getByRole('button', { name: 'English' }).click();
+	const letter = page.getByLabel('Your letter', { exact: true });
+	await expect(letter).not.toHaveValue(german);
+	const printed = await letter.inputValue();
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Create the PDF' }).click();
+	const { editLink } = await readPaper(await (await download).path());
+
+	await page.getByRole('button', { name: 'Deutsch' }).click();
+	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(german);
+	await page.goto('about:blank');
+	await page.goto(editLink);
+	await unlock(page);
+	await expect(page.getByLabel('Dein Brief', { exact: true })).toHaveValue(printed);
 });

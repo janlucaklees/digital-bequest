@@ -4,13 +4,19 @@ import version1Passwords from './papers/version-1-passwords.json' with { type: '
 import version1Cases from './papers/version-1.json' with { type: 'json' };
 import version2ExactText from './papers/version-2-exact-text.json' with { type: 'json' };
 import version2LongTopic from './papers/version-2-long-topic.json' with { type: 'json' };
+import version2SuggestedLetter from './papers/version-2-suggested-letter.json' with { type: 'json' };
 import version2Topics from './papers/version-2.json' with { type: 'json' };
 
 // Opens printed papers the way a survivor does, with the real number of rounds. When one of these
 // tests fails, the app has to change, never the paper.
 
 const version1 = [...version1Cases, ...version1Passwords];
-const version2 = [...version2Topics, ...version2LongTopic, ...version2ExactText];
+const version2 = [
+	...version2Topics,
+	...version2LongTopic,
+	...version2ExactText,
+	...version2SuggestedLetter
+];
 const topicButton: Record<string, RegExp> = { phone: /^Handy/, money: /^Banken und Geld/ };
 
 for (const { made, what, address, password, text } of version1)

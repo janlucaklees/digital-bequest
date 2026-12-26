@@ -2,13 +2,12 @@ import { split, TooLongError } from '../lib/letter/letter';
 import { locale } from '../i18n/locale';
 import { bytesPerCode, pageAddress } from '../paper/address';
 import type { PaperContent } from '../paper/layout';
-import { m } from '../paraglide/messages.js';
 import { readingOrder, topicName } from '../topics/catalogue';
-import { isPrinted, toLetter, type Draft } from './draft';
+import { isPrinted, letterOf, toLetter, type Draft } from './draft';
 
 /** Everything readable on the paper. */
 export const readablePart = (draft: Draft): Omit<PaperContent, 'codeCount' | 'mark'> => ({
-	letter: draft.letter ?? m.letter_default(),
+	letter: letterOf(draft),
 	printed: readingOrder
 		.filter((id) => isPrinted(draft, id))
 		.map((id) => ({ title: topicName(id), text: draft.texts[id]! })),

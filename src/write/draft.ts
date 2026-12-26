@@ -1,4 +1,5 @@
 import type { Piece, Topic } from '../lib/letter/letter';
+import { m } from '../paraglide/messages.js';
 import {
 	findTopicByName,
 	readingOrder,
@@ -32,6 +33,9 @@ export const isWritten = (draft: Draft, id: TopicId): boolean => !!draft.texts[i
 export const isPrinted = (draft: Draft, id: TopicId): boolean =>
 	!!draft.printed[id] && isWritten(draft, id);
 
+/** The letter as it is printed. */
+export const letterOf = (draft: Draft): string => draft.letter ?? m.letter_default();
+
 // Everything that is not a topic travels in one last part with an empty title, so that changing the
 // notes later brings back all of it. No topic has an empty name.
 const SETTINGS_TITLE = '';
@@ -52,7 +56,8 @@ export function writtenTopics(draft: Draft): Topic[] {
 /** Everything the author wrote, in the form that goes into the codes. */
 export function toLetter(draft: Draft): Topic[] {
 	const settings: Settings = {
-		letter: draft.letter ?? undefined,
+		// Also the suggested one: it would come back in another language or with other words.
+		letter: letterOf(draft),
 		printed: marked(draft.printed),
 		skipped: marked(draft.skipped)
 	};
