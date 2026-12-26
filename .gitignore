@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Generated from messages/
+src/paraglide
+project.inlang/cache
+
+# Browser tests
+test-results
+playwright-report
+fixture
